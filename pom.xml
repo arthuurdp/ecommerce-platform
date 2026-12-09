@@ -28,6 +28,7 @@
     </properties>
 
     <modules>
+        <module>platform/discovery-server</module>
     </modules>
 
     <dependencyManagement>
