@@ -1,0 +1,24 @@
+name: ecommerce
+
+# Shared build settings for every Spring Boot app.
+x-spring-build: &spring-build
+  context: ../..
+  dockerfile: docker/spring-app.Dockerfile
+
+services:
+  discovery-server:
+    build:
+      <<: *spring-build
+      args:
+        MODULE: platform/discovery-server
+    ports:
+      - "8761:8761"
+    mem_limit: 384m
+    environment:
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8761/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
