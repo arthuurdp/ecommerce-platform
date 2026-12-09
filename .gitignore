@@ -1,0 +1,48 @@
+# --- Build output (Maven) ---
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+dependency-reduced-pom.xml
+
+# --- IDEs ---
+# IntelliJ IDEA: the whole folder is ignored. The project is Maven-based, so
+# IntelliJ rebuilds its settings from the pom.xml files. The .iml and misc.xml
+# files contain machine-specific paths (JDK location) that differ per developer.
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# VS Code / Eclipse
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+bin/
+
+# --- Secrets and local configuration (never commit) ---
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*.p12
+*.jks
+
+# --- Logs and temporary files ---
+*.log
+logs/
+*.tmp
+
+# --- Kubernetes / Helm ---
+deploy/helm/**/charts/*.tgz
+kubeconfig*
+
+# --- OS files ---
+.DS_Store
+Thumbs.db
+desktop.ini
