@@ -10,7 +10,6 @@ import java.security.KeyPairGenerator;
 import java.util.Base64;
 
 public final class TestKeys {
-
     private static final Path DIR = Path.of("target", "test-keys");
     private static final Path PRIVATE_KEY = DIR.resolve("jwt-private.pem");
     private static final Path PUBLIC_KEY = DIR.resolve("jwt-public.pem");
