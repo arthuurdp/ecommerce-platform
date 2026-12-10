@@ -22,8 +22,6 @@ public class AccountController {
     @PostMapping("/register")
     public ResponseEntity<AccountResponse> register(@Valid @RequestBody RegisterRequest request) {
         Account account = registrationService.register(request.email(), request.password(), Role.CUSTOMER);
-        return ResponseEntity
-                .created(URI.create("/auth/accounts/" + account.getId()))
-                .body(AccountResponse.from(account));
+        return ResponseEntity.created(URI.create("/auth/accounts/" + account.getId())).body(AccountResponse.from(account));
     }
 }

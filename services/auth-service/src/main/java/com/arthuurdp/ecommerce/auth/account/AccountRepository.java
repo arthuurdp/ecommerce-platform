@@ -6,8 +6,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface AccountRepository extends JpaRepository<Account, UUID> {
-
     Optional<Account> findByEmail(String normalizedEmail);
-
     boolean existsByEmail(String normalizedEmail);
 }
