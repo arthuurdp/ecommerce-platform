@@ -10,10 +10,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class DiscoveryServerApplicationTests {
-
     @LocalServerPort
     int port;
-
     @Test
     void healthIsUpAndRegistryIsServed() {
         RestClient client = RestClient.create("http://localhost:" + port);

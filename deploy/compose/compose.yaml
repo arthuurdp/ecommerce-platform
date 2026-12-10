@@ -1,6 +1,5 @@
 name: ecommerce
 
-# Shared build settings for every Spring Boot app.
 x-spring-build: &spring-build
   context: ../..
   dockerfile: docker/spring-app.Dockerfile
