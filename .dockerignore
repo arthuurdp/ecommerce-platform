@@ -1,0 +1,12 @@
+# Only Maven sources go into the image build context.
+**/target
+.git
+.github
+.idea
+.superpowers
+docs
+deploy
+docker
+scripts
+secrets
+*.md

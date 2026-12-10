@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: auth-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${AUTH_DB_URL:jdbc:postgresql://localhost:5433/auth}
+    username: ${AUTH_DB_USER:auth}
+    password: ${AUTH_DB_PASSWORD:auth}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8081
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+auth:
+  jwt:
+    private-key-path: ${AUTH_JWT_PRIVATE_KEY_PATH:../../secrets/jwt-private.pem}
+    public-key-path: ${AUTH_JWT_PUBLIC_KEY_PATH:../../secrets/jwt-public.pem}
+    key-id: dev-1
+    issuer: http://auth-service
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
