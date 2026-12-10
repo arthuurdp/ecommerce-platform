@@ -26,6 +26,7 @@
         <module>platform/discovery-server</module>
         <module>platform/api-gateway</module>
         <module>services/auth-service</module>
+        <module>e2e</module>
     </modules>
 
     <dependencyManagement>

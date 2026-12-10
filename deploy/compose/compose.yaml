@@ -21,3 +21,74 @@ services:
       timeout: 3s
       retries: 12
       start_period: 30s
+
+  auth-db:
+    image: postgres:18-alpine
+    command: postgres -c shared_buffers=32MB -c max_connections=30
+    mem_limit: 128m
+    environment:
+      POSTGRES_DB: auth
+      POSTGRES_USER: auth
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD in deploy/compose/.env}
+    volumes:
+      - auth-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth -d auth"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  auth-service:
+    build:
+      <<: *spring-build
+      args:
+        MODULE: services/auth-service
+    mem_limit: 384m
+    environment:
+      AUTH_DB_URL: jdbc:postgresql://auth-db:5432/auth
+      AUTH_DB_USER: auth
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      EUREKA_URL: http://discovery-server:8761/eureka
+      AUTH_JWT_PRIVATE_KEY_PATH: /run/keys/jwt-private.pem
+      AUTH_JWT_PUBLIC_KEY_PATH: /run/keys/jwt-public.pem
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    volumes:
+      - ../../secrets:/run/keys:ro
+    depends_on:
+      auth-db:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8081/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 40s
+
+  api-gateway:
+    build:
+      <<: *spring-build
+      args:
+        MODULE: platform/api-gateway
+    ports:
+      - "8080:8080"
+    mem_limit: 384m
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      AUTH_JWKS_URI: http://auth-service:8081/.well-known/jwks.json
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    depends_on:
+      auth-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  auth-db-data:
