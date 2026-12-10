@@ -67,6 +67,6 @@ class RegistrationTest extends AbstractIntegrationTest {
         String body = """
                 {"email": "%s", "password": "%s"}
                 """.formatted(email, password);
-        return mvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON).content(body));
+        return mvc.perform(post("/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(body));
     }
 }

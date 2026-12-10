@@ -21,31 +21,31 @@ public class AuthApi {
     }
 
     public ResultActions register(String email, String password) throws Exception {
-        return postJson("/auth/register", """
+        return postJson("/v1/auth/register", """
                 {"email": "%s", "password": "%s"}
                 """.formatted(email, password));
     }
 
     public ResultActions login(String email, String password) throws Exception {
-        return postJson("/auth/login", """
+        return postJson("/v1/auth/login", """
                 {"email": "%s", "password": "%s"}
                 """.formatted(email, password));
     }
 
     public ResultActions refresh(String refreshToken) throws Exception {
-        return postJson("/auth/refresh", """
+        return postJson("/v1/auth/refresh", """
                 {"refreshToken": "%s"}
                 """.formatted(refreshToken));
     }
 
     public ResultActions logout(String refreshToken) throws Exception {
-        return postJson("/auth/logout", """
+        return postJson("/v1/auth/logout", """
                 {"refreshToken": "%s"}
                 """.formatted(refreshToken));
     }
 
     public ResultActions me(String authorizationHeader) throws Exception {
-        return authorizationHeader == null ? mvc.perform(get("/auth/me")) : mvc.perform(get("/auth/me").header(HttpHeaders.AUTHORIZATION, authorizationHeader));
+        return authorizationHeader == null ? mvc.perform(get("/v1/auth/me")) : mvc.perform(get("/v1/auth/me").header(HttpHeaders.AUTHORIZATION, authorizationHeader));
     }
 
     public Tokens registerAndLogin(String email, String password) throws Exception {

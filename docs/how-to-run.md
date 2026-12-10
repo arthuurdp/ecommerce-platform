@@ -34,15 +34,15 @@ docker compose -f deploy/compose/compose.yaml up -d --build --wait
 ## Try it
 
 ```bash
-curl -s -X POST localhost:8080/api/auth/register -H "Content-Type: application/json" \
+curl -s -X POST localhost:8080/api/v1/auth/register -H "Content-Type: application/json" \
   -d '{"email":"alice@example.com","password":"correct-horse-1"}'
 
-curl -s -X POST localhost:8080/api/auth/login -H "Content-Type: application/json" \
+curl -s -X POST localhost:8080/api/v1/auth/login -H "Content-Type: application/json" \
   -d '{"email":"alice@example.com","password":"correct-horse-1"}'
 
-curl -s localhost:8080/api/auth/me -H "Authorization: Bearer <accessToken from login>"
+curl -s localhost:8080/api/v1/auth/me -H "Authorization: Bearer <accessToken from login>"
 
-curl -s -X POST localhost:8080/api/auth/refresh -H "Content-Type: application/json" \
+curl -s -X POST localhost:8080/api/v1/auth/refresh -H "Content-Type: application/json" \
   -d '{"refreshToken":"<refreshToken from login>"}'
 ```
 
