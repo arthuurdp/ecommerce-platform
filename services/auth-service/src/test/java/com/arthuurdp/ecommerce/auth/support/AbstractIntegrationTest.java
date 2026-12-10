@@ -1,0 +1,20 @@
+package com.arthuurdp.ecommerce.auth.support;
+
+import com.arthuurdp.ecommerce.auth.TestcontainersConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+@SpringBootTest(properties = "eureka.client.enabled=false")
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+public abstract class AbstractIntegrationTest {
+
+    @DynamicPropertySource
+    static void jwtKeys(DynamicPropertyRegistry registry) {
+        registry.add("auth.jwt.private-key-path", () -> TestKeys.privateKeyPath().toString());
+        registry.add("auth.jwt.public-key-path", () -> TestKeys.publicKeyPath().toString());
+    }
+}
