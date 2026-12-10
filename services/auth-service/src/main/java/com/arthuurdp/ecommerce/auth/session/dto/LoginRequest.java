@@ -1,4 +1,4 @@
-package com.arthuurdp.ecommerce.auth.session;
+package com.arthuurdp.ecommerce.auth.session.dto;
 
 import jakarta.validation.constraints.NotBlank;
 

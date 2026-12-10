@@ -1,4 +1,4 @@
-package com.arthuurdp.ecommerce.auth.token;
+package com.arthuurdp.ecommerce.auth.token.config;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -18,7 +18,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 @EnableConfigurationProperties(JwtProperties.class)
 public class JwtConfig {
     @Bean
-    RSAKey rsaKey(JwtProperties properties) {
+    public RSAKey rsaKey(JwtProperties properties) {
         return new RSAKey.Builder(RsaKeyLoader.loadPublic(properties.publicKeyPath()))
                 .privateKey(RsaKeyLoader.loadPrivate(properties.privateKeyPath()))
                 .keyID(properties.keyId())
@@ -28,12 +28,12 @@ public class JwtConfig {
     }
 
     @Bean
-    JwtEncoder jwtEncoder(RSAKey rsaKey) {
+    public JwtEncoder jwtEncoder(RSAKey rsaKey) {
         return new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(rsaKey)));
     }
 
     @Bean
-    JwtDecoder jwtDecoder(RSAKey rsaKey) {
+    public JwtDecoder jwtDecoder(RSAKey rsaKey) {
         try {
             return NimbusJwtDecoder.withPublicKey(rsaKey.toRSAPublicKey()).build();
         } catch (JOSEException e) {

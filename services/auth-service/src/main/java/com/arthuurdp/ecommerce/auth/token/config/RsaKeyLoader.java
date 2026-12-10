@@ -1,4 +1,4 @@
-package com.arthuurdp.ecommerce.auth.token;
+package com.arthuurdp.ecommerce.auth.token.config;
 
 import java.io.IOException;
 import java.nio.file.Files;

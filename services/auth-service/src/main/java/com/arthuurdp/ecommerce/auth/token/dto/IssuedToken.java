@@ -1,4 +1,4 @@
-package com.arthuurdp.ecommerce.auth.token;
+package com.arthuurdp.ecommerce.auth.token.dto;
 
 import java.time.Instant;
 

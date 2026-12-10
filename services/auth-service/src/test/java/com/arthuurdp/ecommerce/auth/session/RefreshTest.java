@@ -1,8 +1,8 @@
 package com.arthuurdp.ecommerce.auth.session;
 
 import com.arthuurdp.ecommerce.auth.support.AbstractIntegrationTest;
-import com.arthuurdp.ecommerce.auth.support.AuthApi;
 import com.arthuurdp.ecommerce.auth.support.AuthApi.Tokens;
+import com.arthuurdp.ecommerce.auth.support.AuthApi;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,8 +1,8 @@
 package com.arthuurdp.ecommerce.auth.account;
 
 import com.arthuurdp.ecommerce.auth.support.AbstractIntegrationTest;
-import com.arthuurdp.ecommerce.auth.support.AuthApi;
 import com.arthuurdp.ecommerce.auth.support.AuthApi.Tokens;
+import com.arthuurdp.ecommerce.auth.support.AuthApi;
 import com.arthuurdp.ecommerce.auth.support.TestKeys;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;

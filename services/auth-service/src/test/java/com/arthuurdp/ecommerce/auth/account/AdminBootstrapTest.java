@@ -1,5 +1,6 @@
 package com.arthuurdp.ecommerce.auth.account;
 
+import com.arthuurdp.ecommerce.auth.account.bootstrap.AdminBootstrap;
 import com.arthuurdp.ecommerce.auth.support.AbstractIntegrationTest;
 import com.arthuurdp.ecommerce.auth.support.AuthApi;
 import com.jayway.jsonpath.JsonPath;

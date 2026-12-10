@@ -1,8 +1,8 @@
 package com.arthuurdp.ecommerce.auth.web;
 
-import com.arthuurdp.ecommerce.auth.account.EmailAlreadyRegisteredException;
-import com.arthuurdp.ecommerce.auth.session.InvalidCredentialsException;
-import com.arthuurdp.ecommerce.auth.session.InvalidRefreshTokenException;
+import com.arthuurdp.ecommerce.auth.account.exception.EmailAlreadyRegisteredException;
+import com.arthuurdp.ecommerce.auth.session.exception.InvalidCredentialsException;
+import com.arthuurdp.ecommerce.auth.session.exception.InvalidRefreshTokenException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;

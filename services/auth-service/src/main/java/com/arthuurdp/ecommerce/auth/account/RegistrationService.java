@@ -1,5 +1,6 @@
 package com.arthuurdp.ecommerce.auth.account;
 
+import com.arthuurdp.ecommerce.auth.account.exception.EmailAlreadyRegisteredException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -9,11 +10,11 @@ import java.util.Locale;
 
 @Service
 public class RegistrationService {
-    private final AccountRepository accounts;
+    private final AccountRepository accountRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public RegistrationService(AccountRepository accounts, PasswordEncoder passwordEncoder) {
-        this.accounts = accounts;
+    public RegistrationService(AccountRepository accountRepository, PasswordEncoder passwordEncoder) {
+        this.accountRepository = accountRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -24,12 +25,12 @@ public class RegistrationService {
     @Transactional
     public Account register(String email, String rawPassword, Role role) {
         String normalized = normalizeEmail(email);
-        if (accounts.existsByEmail(normalized)) {
+        if (accountRepository.existsByEmail(normalized)) {
             throw new EmailAlreadyRegisteredException(normalized);
         }
         Account account = new Account(normalized, passwordEncoder.encode(rawPassword), role);
         try {
-            return accounts.saveAndFlush(account);
+            return accountRepository.saveAndFlush(account);
         } catch (DataIntegrityViolationException e) {
             throw new EmailAlreadyRegisteredException(normalized);
         }

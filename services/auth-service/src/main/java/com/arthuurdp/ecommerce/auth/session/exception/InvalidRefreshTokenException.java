@@ -1,4 +1,4 @@
-package com.arthuurdp.ecommerce.auth.session;
+package com.arthuurdp.ecommerce.auth.session.exception;
 
 public class InvalidRefreshTokenException extends RuntimeException {
     public InvalidRefreshTokenException() {

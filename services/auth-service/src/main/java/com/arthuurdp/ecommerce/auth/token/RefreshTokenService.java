@@ -1,7 +1,8 @@
 package com.arthuurdp.ecommerce.auth.token;
 
 import com.arthuurdp.ecommerce.auth.account.Account;
-import com.arthuurdp.ecommerce.auth.session.InvalidRefreshTokenException;
+import com.arthuurdp.ecommerce.auth.session.exception.InvalidRefreshTokenException;
+import com.arthuurdp.ecommerce.auth.token.config.JwtProperties;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,13 +19,13 @@ import java.util.UUID;
 public class RefreshTokenService {
     private static final int TOKEN_BYTES = 32;
 
-    private final RefreshTokenRepository tokens;
-    private final JwtProperties properties;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final JwtProperties jwtProperties;
     private final SecureRandom random = new SecureRandom();
 
-    public RefreshTokenService(RefreshTokenRepository tokens, JwtProperties properties) {
-        this.tokens = tokens;
-        this.properties = properties;
+    public RefreshTokenService(RefreshTokenRepository refreshTokenRepository, JwtProperties jwtProperties) {
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.jwtProperties = jwtProperties;
     }
 
     public record Rotation(Account account, String newRawToken) {
@@ -33,30 +34,30 @@ public class RefreshTokenService {
     @Transactional
     public String create(Account account, UUID familyId) {
         String raw = newRawToken();
-        tokens.save(new RefreshToken(account, familyId, hash(raw), Instant.now().plus(properties.refreshTokenTtl())));
+        refreshTokenRepository.save(new RefreshToken(account, familyId, hash(raw), Instant.now().plus(jwtProperties.refreshTokenTtl())));
         return raw;
     }
 
     @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
     public Rotation rotate(String rawToken) {
         Instant now = Instant.now();
-        RefreshToken current = tokens.findByTokenHash(hash(rawToken)).orElseThrow(InvalidRefreshTokenException::new);
+        RefreshToken current = refreshTokenRepository.findByTokenHash(hash(rawToken)).orElseThrow(InvalidRefreshTokenException::new);
         if (current.isRevoked()) {
-            tokens.revokeFamily(current.getFamilyId(), now);
+            refreshTokenRepository.revokeFamily(current.getFamilyId(), now);
             throw new InvalidRefreshTokenException();
         }
         if (current.isExpired(now)) {
             throw new InvalidRefreshTokenException();
         }
         String raw = newRawToken();
-        RefreshToken next = tokens.save(new RefreshToken(current.getAccount(), current.getFamilyId(), hash(raw), now.plus(properties.refreshTokenTtl())));
+        RefreshToken next = refreshTokenRepository.save(new RefreshToken(current.getAccount(), current.getFamilyId(), hash(raw), now.plus(jwtProperties.refreshTokenTtl())));
         current.revoke(now, next.getId());
         return new Rotation(current.getAccount(), raw);
     }
 
     @Transactional
     public void revokeFamily(String rawToken) {
-        tokens.findByTokenHash(hash(rawToken)).ifPresent(token -> tokens.revokeFamily(token.getFamilyId(), Instant.now()));
+        refreshTokenRepository.findByTokenHash(hash(rawToken)).ifPresent(token -> refreshTokenRepository.revokeFamily(token.getFamilyId(), Instant.now()));
     }
 
     private String newRawToken() {

@@ -17,7 +17,6 @@ import java.nio.charset.StandardCharsets;
 @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.RECORD_COMPONENT})
 @Retention(RetentionPolicy.RUNTIME)
 public @interface PasswordBytes {
-
     int MIN_CHARACTERS = 8;
     int MAX_BYTES = 72;
 
@@ -28,14 +27,12 @@ public @interface PasswordBytes {
     Class<? extends Payload>[] payload() default {};
 
     class Validator implements ConstraintValidator<PasswordBytes, String> {
-
         @Override
         public boolean isValid(String value, ConstraintValidatorContext context) {
             if (value == null) {
                 return true;
             }
-            return value.length() >= MIN_CHARACTERS
-                    && value.getBytes(StandardCharsets.UTF_8).length <= MAX_BYTES;
+            return value.length() >= MIN_CHARACTERS && value.getBytes(StandardCharsets.UTF_8).length <= MAX_BYTES;
         }
     }
 }

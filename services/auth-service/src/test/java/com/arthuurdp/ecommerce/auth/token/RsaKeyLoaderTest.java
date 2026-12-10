@@ -1,6 +1,7 @@
 package com.arthuurdp.ecommerce.auth.token;
 
 import com.arthuurdp.ecommerce.auth.support.TestKeys;
+import com.arthuurdp.ecommerce.auth.token.config.RsaKeyLoader;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;

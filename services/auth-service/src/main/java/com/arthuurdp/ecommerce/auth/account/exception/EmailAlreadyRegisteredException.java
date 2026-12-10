@@ -1,7 +1,7 @@
-package com.arthuurdp.ecommerce.auth.account;
+package com.arthuurdp.ecommerce.auth.account.exception;
 
 public class EmailAlreadyRegisteredException extends RuntimeException {
     public EmailAlreadyRegisteredException(String email) {
-        super("An account with email " + email + " already exists");
+        super("An account already exists with the email: " + email);
     }
 }
