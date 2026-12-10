@@ -9,7 +9,6 @@ import java.util.Locale;
 
 @Service
 public class RegistrationService {
-
     private final AccountRepository accounts;
     private final PasswordEncoder passwordEncoder;
 

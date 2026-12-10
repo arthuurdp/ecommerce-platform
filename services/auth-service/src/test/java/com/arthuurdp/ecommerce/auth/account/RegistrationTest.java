@@ -1,7 +1,6 @@
 package com.arthuurdp.ecommerce.auth.account;
 
 import com.arthuurdp.ecommerce.auth.support.AbstractIntegrationTest;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -16,7 +15,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class RegistrationTest extends AbstractIntegrationTest {
-
     @Autowired
     MockMvc mvc;
 
@@ -25,11 +23,6 @@ class RegistrationTest extends AbstractIntegrationTest {
 
     @Autowired
     PasswordEncoder passwordEncoder;
-
-    @BeforeEach
-    void cleanDatabase() {
-        accounts.deleteAll();
-    }
 
     @Test
     void registersCustomerAndNeverReturnsPassword() throws Exception {
