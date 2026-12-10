@@ -164,7 +164,7 @@ Depth beats breadth. A working, observable checkout saga across services is wort
 - A `NotificationSender` interface with SMTP as default; SendGrid/Twilio implementations enabled only when keys are configured.
 
 **api-gateway** (Claude builds, phase 1)
-- Spring Cloud Gateway (reactive). Routes `/api/<service>/**` to each service.
+- Spring Cloud Gateway (reactive). Routes `/api/v1/<service>/**` to each service.
 - Validates the JWT against Auth Service's JWK Set; public routes (register, login, refresh, product browsing, JWKS) bypass the check.
 - Phase 7: rate limiting with the Redis rate limiter.
 
@@ -176,7 +176,7 @@ Depth beats breadth. A working, observable checkout saga across services is wort
 - The gateway rejects missing or invalid tokens early.
 - **Every service also validates the JWT itself** (OAuth2 Resource Server against the same JWK Set). Nothing inside the network is trusted just because it got past the gateway.
 - The JWK Set URL is a plain configuration property pointing at Auth Service by network DNS name (`http://auth-service:8081/.well-known/jwks.json` in both Compose and Kubernetes), not a `lb://` URI, because the resource server fetches it with its own HTTP client. Keys are cached, so Auth Service being briefly down does not break token validation.
-- Gateway routes strip the `/api/<service>` prefix, so `GET /api/auth/me` reaches Auth Service as `GET /auth/me`.
+- The API is versioned in the path. Gateway routes strip only `/api`, so `GET /api/v1/auth/me` reaches Auth Service as `GET /v1/auth/me`. Each service owns its versions: a breaking change adds `/v2/...` endpoints in the service and a matching gateway route, while `/v1` keeps working.
 - Services read the user ID from the token's `sub` claim and roles from `roles`. Admin endpoints require `ADMIN`.
 - Service-to-service REST calls made on behalf of a user forward that user's JWT.
 - Kafka messages carry no user tokens; consumers trust the broker network (Kafka authentication is a non-goal).
