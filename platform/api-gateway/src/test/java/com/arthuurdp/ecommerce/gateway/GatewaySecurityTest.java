@@ -1,0 +1,57 @@
+package com.arthuurdp.ecommerce.gateway;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.reactive.server.WebTestClient;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.mockJwt;
+
+@SpringBootTest(properties = "eureka.client.enabled=false")
+@AutoConfigureWebTestClient
+class GatewaySecurityTest {
+    @Autowired
+    WebTestClient client;
+
+    @Test
+    void protectedRouteWithoutTokenIs401() {
+        client.get().uri("/api/auth/me").exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void protectedRouteWithJunkTokenIs401() {
+        client.get().uri("/api/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer garbage").exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void publicRouteSkipsAuthentication() {
+        HttpStatus status = (HttpStatus) client.post().uri("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{}")
+                .exchange()
+                .returnResult(String.class)
+                .getStatus();
+
+        assertThat(status).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    @Test
+    void validJwtPassesSecurity() {
+        HttpStatus status = (HttpStatus) client.mutateWith(mockJwt()).get().uri("/api/auth/me")
+                .exchange()
+                .returnResult(String.class)
+                .getStatus();
+
+        assertThat(status).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    @Test
+    void unknownPathRequiresAuthentication() {
+        client.get().uri("/api/nothing").exchange().expectStatus().isUnauthorized();
+    }
+}
