@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
-public class ProblemHandlers {
+public class GlobalExceptionHandler {
     @ExceptionHandler(EmailAlreadyRegisteredException.class)
     ProblemDetail emailAlreadyRegistered(EmailAlreadyRegisteredException e) {
         return problem(HttpStatus.CONFLICT, "Email already registered", e.getMessage());
