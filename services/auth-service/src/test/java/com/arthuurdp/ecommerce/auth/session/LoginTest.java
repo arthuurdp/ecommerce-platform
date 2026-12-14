@@ -42,6 +42,13 @@ class LoginTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void malformedEmailIs400() throws Exception {
+        api.login("a\\u0000b", "correct-horse-1").andExpect(status().isBadRequest());
+        api.login("a\\u0000b@example.com", "correct-horse-1").andExpect(status().isBadRequest());
+        api.login("\\\"a\\u0000b\\\"@example.com", "correct-horse-1").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void wrongPasswordAndUnknownEmailLookIdentical() throws Exception {
         String wrongPassword = api.login("alice@example.com", "wrong-password-1")
                 .andExpect(status().isUnauthorized())

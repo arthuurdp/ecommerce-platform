@@ -38,6 +38,12 @@ public class AuthApi {
                 """.formatted(refreshToken));
     }
 
+    public ResultActions refresh(String refreshToken, String authorizationHeader) throws Exception {
+        return mvc.perform(post("/v1/auth/refresh").header(HttpHeaders.AUTHORIZATION, authorizationHeader).contentType(MediaType.APPLICATION_JSON).content("""
+                {"refreshToken": "%s"}
+                """.formatted(refreshToken)));
+    }
+
     public ResultActions logout(String refreshToken) throws Exception {
         return postJson("/v1/auth/logout", """
                 {"refreshToken": "%s"}

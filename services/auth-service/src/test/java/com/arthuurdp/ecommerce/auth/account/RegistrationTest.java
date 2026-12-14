@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -28,6 +29,7 @@ class RegistrationTest extends AbstractIntegrationTest {
     void registersCustomerAndNeverReturnsPassword() throws Exception {
         register("alice@example.com", "correct-horse-1")
                 .andExpect(status().isCreated())
+                .andExpect(header().doesNotExist("Location"))
                 .andExpect(jsonPath("$.id").isString())
                 .andExpect(jsonPath("$.email").value("alice@example.com"))
                 .andExpect(jsonPath("$.role").value("CUSTOMER"))
@@ -54,6 +56,7 @@ class RegistrationTest extends AbstractIntegrationTest {
     @Test
     void rejectsInvalidInput() throws Exception {
         register("not-an-email", "correct-horse-1").andExpect(status().isBadRequest());
+        register("\\\"a\\u0000b\\\"@example.com", "correct-horse-1").andExpect(status().isBadRequest());
         register("bob@example.com", "short").andExpect(status().isBadRequest());
         register("bob@example.com", "a".repeat(73)).andExpect(status().isBadRequest());
     }
