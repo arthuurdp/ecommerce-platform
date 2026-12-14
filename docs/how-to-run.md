@@ -71,3 +71,4 @@ Add `-v` to also delete the database volume.
   ```
   Create `C:\tmp` first, then restart your terminal or IDE.
 - **`Cannot read JWT private key`:** run `bash scripts/generate-dev-keys.sh`.
+  On Linux, if the file exists but the container still cannot read it, run `chmod 644 secrets/jwt-private.pem`: OpenSSL creates it readable only by you, and the container runs as another user. Do this only for local development keys.
