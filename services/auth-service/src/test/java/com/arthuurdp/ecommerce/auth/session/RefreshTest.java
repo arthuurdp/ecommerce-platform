@@ -48,6 +48,11 @@ class RefreshTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void refreshIgnoresInvalidAuthorizationHeader() throws Exception {
+        api.refresh(first.refreshToken(), "Bearer garbage").andExpect(status().isOk());
+    }
+
+    @Test
     void garbageRefreshTokenIs401() throws Exception {
         api.refresh("not-a-token").andExpect(status().isUnauthorized());
     }

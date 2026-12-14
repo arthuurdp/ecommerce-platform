@@ -41,6 +41,16 @@ class GatewaySecurityTest {
     }
 
     @Test
+    void publicRouteIgnoresInvalidAuthorizationHeader() {
+        client.post().uri("/api/v1/auth/refresh")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer garbage")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{}")
+                .exchange()
+                .expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    @Test
     void validJwtPassesSecurity() {
         HttpStatus status = (HttpStatus) client.mutateWith(mockJwt()).get().uri("/api/v1/auth/me")
                 .exchange()
