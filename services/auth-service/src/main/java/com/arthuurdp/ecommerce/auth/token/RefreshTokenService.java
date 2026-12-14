@@ -1,11 +1,5 @@
 package com.arthuurdp.ecommerce.auth.token;
 
-import com.arthuurdp.ecommerce.auth.account.Account;
-import com.arthuurdp.ecommerce.auth.session.exception.InvalidRefreshTokenException;
-import com.arthuurdp.ecommerce.auth.token.config.JwtProperties;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -14,6 +8,14 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.arthuurdp.ecommerce.auth.account.Account;
+import com.arthuurdp.ecommerce.auth.session.exception.InvalidRefreshTokenException;
+import com.arthuurdp.ecommerce.auth.token.config.JwtProperties;
+import com.arthuurdp.ecommerce.auth.token.dto.Rotation;
 
 @Service
 public class RefreshTokenService {
@@ -26,9 +28,6 @@ public class RefreshTokenService {
     public RefreshTokenService(RefreshTokenRepository refreshTokenRepository, JwtProperties jwtProperties) {
         this.refreshTokenRepository = refreshTokenRepository;
         this.jwtProperties = jwtProperties;
-    }
-
-    public record Rotation(Account account, String newRawToken) {
     }
 
     @Transactional

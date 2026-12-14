@@ -22,22 +22,22 @@ class AuthFlowE2ETest {
                 {"email": "%s", "password": "e2e-password-1"}
                 """.formatted(email);
 
-        given().contentType(ContentType.JSON).body(credentials).post(GATEWAY + "/api/auth/register").then().statusCode(201);
+        given().contentType(ContentType.JSON).body(credentials).post(GATEWAY + "/api/v1/auth/register").then().statusCode(201);
 
-        Response login = given().contentType(ContentType.JSON).body(credentials).post(GATEWAY + "/api/auth/login");
+        Response login = given().contentType(ContentType.JSON).body(credentials).post(GATEWAY + "/api/v1/auth/login");
         login.then().statusCode(200);
         String accessToken = login.path("accessToken");
         String refreshToken = login.path("refreshToken");
 
-        String meEmail = given().auth().oauth2(accessToken).get(GATEWAY + "/api/auth/me").then().statusCode(200).extract().path("email");
+        String meEmail = given().auth().oauth2(accessToken).get(GATEWAY + "/api/v1/auth/me").then().statusCode(200).extract().path("email");
         assertThat(meEmail).isEqualTo(email);
 
-        given().get(GATEWAY + "/api/auth/me").then().statusCode(401);
+        given().get(GATEWAY + "/api/v1/auth/me").then().statusCode(401);
 
-        String newRefreshToken = given().contentType(ContentType.JSON).body(refreshBody(refreshToken)).post(GATEWAY + "/api/auth/refresh").then().statusCode(200).extract().path("refreshToken");
+        String newRefreshToken = given().contentType(ContentType.JSON).body(refreshBody(refreshToken)).post(GATEWAY + "/api/v1/auth/refresh").then().statusCode(200).extract().path("refreshToken");
         assertThat(newRefreshToken).isNotEqualTo(refreshToken);
 
-        given().contentType(ContentType.JSON).body(refreshBody(refreshToken)).post(GATEWAY + "/api/auth/refresh").then().statusCode(401);
+        given().contentType(ContentType.JSON).body(refreshBody(refreshToken)).post(GATEWAY + "/api/v1/auth/refresh").then().statusCode(401);
     }
 
     @Test

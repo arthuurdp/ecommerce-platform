@@ -21,7 +21,7 @@ import com.arthuurdp.ecommerce.auth.account.dto.RegisterRequest;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/v1/auth")
 public class AccountController {
     private final RegistrationService registrationService;
     private final AccountRepository accountRepository;
@@ -36,7 +36,7 @@ public class AccountController {
     @PostMapping("/register")
     public ResponseEntity<AccountResponse> register(@Valid @RequestBody RegisterRequest request) {
         Account account = registrationService.register(request.email(), request.password(), Role.CUSTOMER);
-        return ResponseEntity.created(URI.create("/auth/accounts/" + account.getId())).body(accountMapper.toResponse(account));
+        return ResponseEntity.created(URI.create("/v1/auth/accounts/" + account.getId())).body(accountMapper.toResponse(account));
     }
 
     @GetMapping("/me")

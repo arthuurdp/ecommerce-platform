@@ -1,5 +1,12 @@
 package com.arthuurdp.ecommerce.auth.session;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
 import com.arthuurdp.ecommerce.auth.account.Account;
 import com.arthuurdp.ecommerce.auth.account.AccountRepository;
 import com.arthuurdp.ecommerce.auth.account.RegistrationService;
@@ -9,12 +16,7 @@ import com.arthuurdp.ecommerce.auth.session.exception.InvalidCredentialsExceptio
 import com.arthuurdp.ecommerce.auth.token.AccessTokenService;
 import com.arthuurdp.ecommerce.auth.token.RefreshTokenService;
 import com.arthuurdp.ecommerce.auth.token.config.JwtProperties;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-
-import java.nio.charset.StandardCharsets;
-import java.util.Optional;
-import java.util.UUID;
+import com.arthuurdp.ecommerce.auth.token.dto.Rotation;
 
 @Service
 public class SessionService {
@@ -48,7 +50,7 @@ public class SessionService {
     }
 
     public TokenResponse refresh(String rawRefreshToken) {
-        RefreshTokenService.Rotation rotation = refreshTokenService.rotate(rawRefreshToken);
+        Rotation rotation = refreshTokenService.rotate(rawRefreshToken);
         return issue(rotation.account(), rotation.newRawToken());
     }
 

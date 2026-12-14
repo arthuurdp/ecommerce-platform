@@ -20,17 +20,17 @@ class GatewaySecurityTest {
 
     @Test
     void protectedRouteWithoutTokenIs401() {
-        client.get().uri("/api/auth/me").exchange().expectStatus().isUnauthorized();
+        client.get().uri("/api/v1/auth/me").exchange().expectStatus().isUnauthorized();
     }
 
     @Test
     void protectedRouteWithJunkTokenIs401() {
-        client.get().uri("/api/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer garbage").exchange().expectStatus().isUnauthorized();
+        client.get().uri("/api/v1/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer garbage").exchange().expectStatus().isUnauthorized();
     }
 
     @Test
     void publicRouteSkipsAuthentication() {
-        HttpStatus status = (HttpStatus) client.post().uri("/api/auth/login")
+        HttpStatus status = (HttpStatus) client.post().uri("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue("{}")
                 .exchange()
@@ -42,7 +42,7 @@ class GatewaySecurityTest {
 
     @Test
     void validJwtPassesSecurity() {
-        HttpStatus status = (HttpStatus) client.mutateWith(mockJwt()).get().uri("/api/auth/me")
+        HttpStatus status = (HttpStatus) client.mutateWith(mockJwt()).get().uri("/api/v1/auth/me")
                 .exchange()
                 .returnResult(String.class)
                 .getStatus();
