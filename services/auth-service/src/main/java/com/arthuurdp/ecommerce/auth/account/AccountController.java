@@ -35,8 +35,7 @@ public class AccountController {
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public AccountResponse register(@Valid @RequestBody RegisterRequest request) {
-        Account account = registrationService.register(request.email(), request.password(), Role.CUSTOMER);
-        return accountMapper.toResponse(account);
+        return accountMapper.toResponse(registrationService.register(request.email(), request.password(), Role.CUSTOMER));
     }
 
     @GetMapping("/me")

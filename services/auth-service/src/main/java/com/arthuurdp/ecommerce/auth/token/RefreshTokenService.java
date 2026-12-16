@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.arthuurdp.ecommerce.auth.account.Account;
-import com.arthuurdp.ecommerce.auth.session.exception.InvalidRefreshTokenException;
+import com.arthuurdp.ecommerce.auth.shared.exceptions.InvalidRefreshTokenException;
 import com.arthuurdp.ecommerce.auth.token.config.JwtProperties;
 import com.arthuurdp.ecommerce.auth.token.dto.Rotation;
 
