@@ -7,13 +7,17 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-import java.time.Instant;
 import java.util.UUID;
+
+import org.hibernate.annotations.UuidGenerator;
+
+import com.arthuurdp.ecommerce.auth.shared.BaseEntity;
 
 @Entity
 @Table(name = "accounts")
-public class Account {
+public class Account extends BaseEntity {
     @Id
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
 
     @Column(nullable = false, unique = true, length = 320)
@@ -26,18 +30,13 @@ public class Account {
     @Column(nullable = false, length = 20)
     private Role role;
 
-    @Column(name = "created_at", nullable = false)
-    private Instant createdAt;
-
     protected Account() {
     }
 
     public Account(String email, String passwordHash, Role role) {
-        this.id = UUID.randomUUID();
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
-        this.createdAt = Instant.now();
     }
 
     public UUID getId() {
@@ -54,9 +53,5 @@ public class Account {
 
     public Role getRole() {
         return role;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
     }
 }

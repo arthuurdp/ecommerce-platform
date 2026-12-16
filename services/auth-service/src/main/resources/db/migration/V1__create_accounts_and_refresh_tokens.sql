@@ -3,7 +3,8 @@ create table accounts (
     email varchar(320) not null unique,
     password_hash varchar(100) not null,
     role varchar(20) not null,
-    created_at timestamptz not null
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
 );
 
 create table refresh_tokens (
