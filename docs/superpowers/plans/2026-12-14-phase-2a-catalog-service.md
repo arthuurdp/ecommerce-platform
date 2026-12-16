@@ -25,11 +25,11 @@
 
 | Topic | Decision |
 |---|---|
-| Deactivate and reactivate | `PUT` with `active: false` or `true`. There is no `DELETE`: later phases will refer to products by ID. |
+| Deactivate and reactivate | Categories: `PATCH /v1/categories/{id}/deactivate` and `/activate`; their `PUT` changes only the name. Products: `PUT` with `active: false` or `true`. There is no `DELETE`: later phases will refer to products by ID. |
 | Inactive products | Never returned by a `GET`. By ID they answer 404. |
-| Inactive category | Hidden from `GET /categories` and rejected for new products. Products already in it stay on sale. |
+| Inactive category | Hidden from `GET /categories`; by ID it answers 404. Rejected for new products. Products already in it stay on sale. |
 | Category names | Unique, ignoring case. A duplicate answers 409. |
-| Page size | Default 20, maximum 100. Order is fixed: name, then ID. |
+| Page size | Default 20, maximum 100. Page number from 0 to 1000. Order is fixed: name, then ID. |
 | `GET /products?ids=` | Plain list, at most 100 IDs, active products only. An ID that is not found is left out. |
 | Price | 1 to 99,999,999 cents (Stripe's limit for USD). |
 
@@ -37,7 +37,7 @@
 
 1. **Decimal price (`10.50`).** Jackson silently turns it into 10 cents by default. It must answer 400. Task 3.
 2. **NUL character (`\u0000`) in a name or description.** PostgreSQL rejects it, which becomes a 500. It must answer 400. Tasks 2 and 3.
-3. **`size=0`, `size=101` or `page=-1`.** It must answer 400, not a 500 or a huge query. Task 4.
+3. **`size=0`, `size=101` or `page=-1`.** It must answer 400, not a 500 or a huge query. Tasks 2 and 4.
 4. **Expired token on a public `GET`.** Browsing must still work. Task 4.
 5. **Two categories that differ only in case (`Books`, `BOOKS`).** The second must answer 409. Task 2.
 
@@ -49,9 +49,10 @@ services/catalog-service/
   src/main/java/com/arthuurdp/ecommerce/catalog/
     CatalogServiceApplication.java
     security/SecurityConfig.java           public and protected filter chains
+    shared/    BaseEntity (created_at, updated_at)
+      exceptions/ ResourceNotFoundException, NameAlreadyExistsException
     category/  Category, CategoryRepository, CategoryService, CategoryController, CategoryMapper
-      dto/        CreateCategoryRequest, UpdateCategoryRequest, CategoryResponse
-      exception/  CategoryNotFoundException, CategoryNameTakenException
+      dto/        CreateAndUpdateCategoryRequest, CategoryResponse
     product/   Product, ProductRepository, ProductService, ProductController, ProductMapper
       dto/        CreateProductRequest, UpdateProductRequest, ProductResponse
       exception/  ProductNotFoundException, UnknownCategoryException
@@ -198,36 +199,51 @@ git commit -m "feat(catalog): scaffold catalog-service with role-based security"
 ### Task 2: Categories
 
 **Files:**
-- Create: `V1__create_categories.sql`, everything in `category/`, `web/GlobalExceptionHandler.java`, `support/CatalogApi.java`, `category/CategoryTest.java`
+- Create: `V1__create_categories.sql`, `shared/BaseEntity.java`, `shared/exceptions/`, everything in `category/`, `web/GlobalExceptionHandler.java`, `support/CatalogApi.java`, `category/CategoryTest.java`
 - Modify: `support/AbstractIntegrationTest.java` (truncate `categories` before each test)
 
 **Interfaces:**
 - Consumes: `TestTokens`, `AbstractIntegrationTest`.
 - Produces:
-  - `Category`: `getId()`, `getName()`, `isActive()`, `update(String name, boolean active)`, constructor `Category(String name)` (starts active).
-  - `CategoryRepository extends JpaRepository<Category, UUID>`.
-  - `CategoryService`: `List<CategoryResponse> listActive()`, `CategoryResponse create(CreateCategoryRequest)`, `CategoryResponse update(UUID, UpdateCategoryRequest)`.
-  - `CategoryResponse(UUID id, String name, boolean active)`.
-  - Test helper `CatalogApi(MockMvc)` with `ResultActions send(HttpMethod method, String path, String token, String json)` and `String createCategory(String name)`, which returns the new ID.
+  - `BaseEntity`: `@MappedSuperclass` with `createdAt` (`@CreationTimestamp`) and `updatedAt` (`@UpdateTimestamp`), getters only.
+  - `Category extends BaseEntity`: `getId()`, `getName()`, `isActive()`, constructor `Category(String name)` (starts active). The ID comes from `@UuidGenerator(style = VERSION_7)`.
+  - `CategoryRepository extends JpaRepository<Category, UUID>`, with `Page<Category> findByActiveTrue(Pageable)` and `Optional<Category> findByIdAndActiveTrue(UUID)`.
+  - `CategoryResponse(UUID id, String name, boolean active, Instant createdAt, Instant updatedAt)`.
+  - `ResourceNotFoundException` (404, title `<Resource> not found`) and `NameAlreadyExistsException` (409, title `<Resource> name already exists`), both built with the resource name, so products can reuse them.
+  - Test helper `CatalogApi(MockMvc)`: `createCategory(String name)`, `createCategoryAndGetId(String name)`, `renameCategory(String id, String name)`, `activateCategory(String id)`, `deactivateCategory(String id)`. All send the admin token.
 
 | Endpoint | Body | Answers |
 |---|---|---|
-| `GET /v1/categories` | | 200, active only, ordered by name |
-| `POST /v1/categories` | `CreateCategoryRequest(name)` | 201, 400, 409 |
-| `PUT /v1/categories/{id}` | `UpdateCategoryRequest(name, Boolean active)` | 200, 400, 404, 409 |
+| `GET /v1/categories?page=0&size=20` | | 200, `PagedModel<CategoryResponse>`, active only, ordered by name then ID |
+| `GET /v1/categories/{id}` | | 200; 404 if unknown or inactive; 400 if the ID is malformed |
+| `POST /v1/categories` | `CreateAndUpdateCategoryRequest(name)` | 201, 400, 409 |
+| `PUT /v1/categories/{id}` | `CreateAndUpdateCategoryRequest(name)` | 200, 400, 404, 409 |
+| `PATCH /v1/categories/{id}/activate` | | 200, 404 |
+| `PATCH /v1/categories/{id}/deactivate` | | 200, 404 |
+
+Both `GET`s are public; everything else needs the `ADMIN` role.
 
 - [ ] **Step 1: Write `CategoryTest`** (failing). One test per line:
 
-  - `adminCreatesCategory`: 201; `$.name` is `Books`, `$.active` is `true`; it appears in an anonymous `GET`.
+  - `adminCreatesCategory`: `"  Books  "` answers 201 with `$.name` `Books` (trimmed) and `$.active` `true`; it appears in an anonymous `GET`.
   - `duplicateNameIsRejectedIgnoringCase`: create `Books`, then `BOOKS` answers 409 with title `Category name already exists`.
-  - `listIsOrderedAndHidesInactive`: create `Music`, `Books`, `Games`; deactivate `Games`; `$[*].name` equals `["Books", "Music"]`.
+  - `listIsOrderedAndHidesInactive`: create `Music`, `Books`, `Games`; deactivate `Games`; `$.content[*].name` equals `["Books", "Music"]` and `$.page.totalElements` is 2.
+  - `listsActiveCategoriesInPages`: with 3 categories, `size=2` returns `Books`, `Games` with `$.page.size` 2, `number` 0, `totalElements` 3, `totalPages` 2; `page=1` returns `Music`.
+  - `rejectsInvalidPaging`: `size=0`, `size=101`, `page=-1`, `page=1001` and `page=abc` answer 400.
+  - `anyoneReadsActiveCategoryById`: anonymous `GET` by ID answers 200.
+  - `inactiveOrUnknownCategoryByIdIs404`: both answer 404 with title `Category not found`; `GET /v1/categories/abc` answers 400.
+  - `deactivateAndActivateCategory`: each answers 200 with the new `$.active`, and the list hides, then shows, the category.
+  - `activatingOrDeactivatingUnknownCategoryIs404`.
+  - `onlyAdminsManageCategories`: deactivating without a token answers 401, with a customer token 403.
+  - `adminRenamesCategory`: 200 with the new name; `active` is unchanged.
+  - `renameChangingOnlyTheCaseIsAllowed`: renaming `Books` to `BOOKS` answers 200. The category must not collide with itself.
   - `renameToExistingNameIsRejected`: renaming `Music` to `books` answers 409.
-  - `updateUnknownCategoryIs404`.
-  - `rejectsInvalidInput`: blank name, 81 characters, `"a\\u0000b"` in the JSON, and a `PUT` without `active` all answer 400.
+  - `renameUnknownCategoryIs404`.
+  - `rejectsInvalidName`: blank, only spaces, 81 characters and `"a\\u0000b"` in the JSON answer 400, on create and on rename.
 
 - [ ] **Step 2: Run** `./mvnw -pl services/catalog-service verify`. Expected: the new tests fail with 404 or 401.
 
-- [ ] **Step 3: Write the migration.** Table `categories`: `id uuid` primary key, `name varchar(80)`, `active boolean`, `created_at timestamptz`, all `not null`. The case-insensitive rule is an index on an expression:
+- [ ] **Step 3: Write the migration.** Table `categories`: `id uuid` primary key, `name varchar(80)`, `active boolean`, `created_at timestamptz`, `updated_at timestamptz`, all `not null`. The case-insensitive rule is an index on an expression:
 
 ```sql
 create unique index uq_categories_name on categories (lower(name));
@@ -235,10 +251,10 @@ create unique index uq_categories_name on categories (lower(name));
 
 - [ ] **Step 4: Implement the feature**
 
-  - `name` in both requests: `@NotBlank @Size(max = 80) @Pattern(regexp = "\\P{Cntrl}*")`, trimmed in the compact constructor like `RegisterRequest`. The pattern refuses control characters, including NUL.
-  - `active` is `@NotNull Boolean`. With the primitive `boolean`, a missing field would arrive as `false` and deactivate the category by accident.
-  - The service uses `saveAndFlush` and turns `DataIntegrityViolationException` into `CategoryNameTakenException`. Checking first with a `SELECT` is not enough: two simultaneous requests would both pass it.
-  - `GlobalExceptionHandler` maps not found to 404 and name taken to 409.
+  - `name`: `@NotBlank @Size(max = 80) @Pattern(regexp = "\\P{Cntrl}*")`, trimmed in the compact constructor like `RegisterRequest`. The pattern refuses control characters, including NUL. Create and rename share one request, because both carry only the name.
+  - Paging: `page` is `@Min(0) @Max(1000)` with default 0, `size` is `@Min(1) @Max(100)` with default 20, and the service builds `PageRequest.of(page, size, Sort.by("name", "id"))`. Return `new PagedModel<>(page)` (`org.springframework.data.web`): serializing `Page` directly is not a stable JSON format.
+  - The service uses `saveAndFlush` and turns `DataIntegrityViolationException` into `NameAlreadyExistsException`, on create and on rename. Checking first with a `SELECT` is not enough: two simultaneous requests would both pass it, and on rename it finds the category itself.
+  - `GlobalExceptionHandler` maps not found to 404 and name taken to 409, with the titles above.
 
 - [ ] **Step 5: Run and see them pass**, then commit: `feat(catalog): add category management`
 
@@ -322,7 +338,7 @@ create unique index uq_categories_name on categories (lower(name));
 - [ ] **Step 3: Implement the endpoints**
 
   - Use two methods on the same path: `@GetMapping(params = "ids")` and `@GetMapping(params = "!ids")`.
-  - Take `page` (`@Min(0) @Max(10_000)`, default 0) and `size` (`@Min(1) @Max(100)`, default 20) as `@RequestParam`, and build `PageRequest.of(page, size, Sort.by("name", "id"))`. Do not accept a `Pageable` parameter: it lets the client sort by any field. Sorting by name alone is not stable when two names are equal, and an item could show up on two pages.
+  - Take `page` (`@Min(0) @Max(1000)`, default 0) and `size` (`@Min(1) @Max(100)`, default 20) as `@RequestParam`, and build `PageRequest.of(page, size, Sort.by("name", "id"))`. Do not accept a `Pageable` parameter: it lets the client sort by any field. Sorting by name alone is not stable when two names are equal, and an item could show up on two pages.
   - Return `new PagedModel<>(page)` (`org.springframework.data.web`). Serializing `Page` directly is not a stable JSON format.
   - Put `@EntityGraph(attributePaths = "category")` on the list queries. Without it, a page of 20 products can run one extra query per category (the N+1 problem).
 
