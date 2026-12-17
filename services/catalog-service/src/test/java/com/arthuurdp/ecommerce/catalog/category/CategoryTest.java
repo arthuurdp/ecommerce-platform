@@ -15,23 +15,22 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.arthuurdp.ecommerce.catalog.support.AbstractIntegrationTest;
-import com.arthuurdp.ecommerce.catalog.support.CatalogApi;
 import com.arthuurdp.ecommerce.catalog.support.TestTokens;
 
 class CategoryTest extends AbstractIntegrationTest {
     @Autowired
     MockMvc mvc;
 
-    CatalogApi catalogApi;
+    CategoryApi categoryApi;
 
     @BeforeEach
     void setUp() {
-        catalogApi = new CatalogApi(mvc);
+        categoryApi = new CategoryApi(mvc);
     }
 
     @Test
     void adminCreatesCategory() throws Exception {
-        catalogApi.createCategory("  Books  ")
+        categoryApi.create("  Books  ")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isString())
                 .andExpect(jsonPath("$.name").value("Books"))
@@ -44,19 +43,19 @@ class CategoryTest extends AbstractIntegrationTest {
 
     @Test
     void duplicateNameIsRejectedIgnoringCase() throws Exception {
-        catalogApi.createCategory("Books").andExpect(status().isCreated());
+        categoryApi.create("Books").andExpect(status().isCreated());
 
-        catalogApi.createCategory("BOOKS")
+        categoryApi.create("BOOKS")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.title").value("Category name already exists"));
     }
 
     @Test
     void listIsOrderedAndHidesInactive() throws Exception {
-        catalogApi.createCategory("Music").andExpect(status().isCreated());
-        catalogApi.createCategory("Books").andExpect(status().isCreated());
-        String gamesId = catalogApi.createCategoryAndGetId("Games");
-        catalogApi.deactivateCategory(gamesId).andExpect(status().isOk());
+        categoryApi.create("Music").andExpect(status().isCreated());
+        categoryApi.create("Books").andExpect(status().isCreated());
+        String gamesId = categoryApi.createAndGetId("Games");
+        categoryApi.deactivate(gamesId).andExpect(status().isOk());
 
         mvc.perform(get("/v1/categories"))
                 .andExpect(status().isOk())
@@ -66,9 +65,9 @@ class CategoryTest extends AbstractIntegrationTest {
 
     @Test
     void listsActiveCategoriesInPages() throws Exception {
-        catalogApi.createCategory("Music").andExpect(status().isCreated());
-        catalogApi.createCategory("Books").andExpect(status().isCreated());
-        catalogApi.createCategory("Games").andExpect(status().isCreated());
+        categoryApi.create("Music").andExpect(status().isCreated());
+        categoryApi.create("Books").andExpect(status().isCreated());
+        categoryApi.create("Games").andExpect(status().isCreated());
 
         mvc.perform(get("/v1/categories").param("page", "0").param("size", "2"))
                 .andExpect(status().isOk())
@@ -94,7 +93,7 @@ class CategoryTest extends AbstractIntegrationTest {
 
     @Test
     void anyoneReadsActiveCategoryById() throws Exception {
-        String booksId = catalogApi.createCategoryAndGetId("Books");
+        String booksId = categoryApi.createAndGetId("Books");
 
         mvc.perform(get("/v1/categories/{id}", booksId))
                 .andExpect(status().isOk())
@@ -103,8 +102,8 @@ class CategoryTest extends AbstractIntegrationTest {
 
     @Test
     void inactiveOrUnknownCategoryByIdIs404() throws Exception {
-        String gamesId = catalogApi.createCategoryAndGetId("Games");
-        catalogApi.deactivateCategory(gamesId).andExpect(status().isOk());
+        String gamesId = categoryApi.createAndGetId("Games");
+        categoryApi.deactivate(gamesId).andExpect(status().isOk());
 
         mvc.perform(get("/v1/categories/{id}", gamesId))
                 .andExpect(status().isNotFound())
@@ -117,14 +116,14 @@ class CategoryTest extends AbstractIntegrationTest {
 
     @Test
     void deactivateAndActivateCategory() throws Exception {
-        String gamesId = catalogApi.createCategoryAndGetId("Games");
+        String gamesId = categoryApi.createAndGetId("Games");
 
-        catalogApi.deactivateCategory(gamesId)
+        categoryApi.deactivate(gamesId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(false));
         mvc.perform(get("/v1/categories")).andExpect(jsonPath("$.content").isEmpty());
 
-        catalogApi.activateCategory(gamesId)
+        categoryApi.activate(gamesId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(true));
         mvc.perform(get("/v1/categories")).andExpect(jsonPath("$.content[*].name", contains("Games")));
@@ -134,17 +133,17 @@ class CategoryTest extends AbstractIntegrationTest {
     void activatingOrDeactivatingUnknownCategoryIs404() throws Exception {
         String unknownId = UUID.randomUUID().toString();
 
-        catalogApi.activateCategory(unknownId)
+        categoryApi.activate(unknownId)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Category not found"));
-        catalogApi.deactivateCategory(unknownId)
+        categoryApi.deactivate(unknownId)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Category not found"));
     }
 
     @Test
     void onlyAdminsManageCategories() throws Exception {
-        String gamesId = catalogApi.createCategoryAndGetId("Games");
+        String gamesId = categoryApi.createAndGetId("Games");
 
         mvc.perform(patch("/v1/categories/{id}/deactivate", gamesId)).andExpect(status().isUnauthorized());
         mvc.perform(patch("/v1/categories/{id}/deactivate", gamesId).header(AUTHORIZATION, TestTokens.customer())).andExpect(status().isForbidden());
@@ -152,9 +151,9 @@ class CategoryTest extends AbstractIntegrationTest {
 
     @Test
     void adminRenamesCategory() throws Exception {
-        String musicId = catalogApi.createCategoryAndGetId("Music");
+        String musicId = categoryApi.createAndGetId("Music");
 
-        catalogApi.renameCategory(musicId, "Music & Audio")
+        categoryApi.rename(musicId, "Music & Audio")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Music & Audio"))
                 .andExpect(jsonPath("$.active").value(true));
@@ -162,39 +161,39 @@ class CategoryTest extends AbstractIntegrationTest {
 
     @Test
     void renameChangingOnlyTheCaseIsAllowed() throws Exception {
-        String booksId = catalogApi.createCategoryAndGetId("Books");
+        String booksId = categoryApi.createAndGetId("Books");
 
-        catalogApi.renameCategory(booksId, "BOOKS")
+        categoryApi.rename(booksId, "BOOKS")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("BOOKS"));
     }
 
     @Test
     void renameToExistingNameIsRejected() throws Exception {
-        catalogApi.createCategory("Books").andExpect(status().isCreated());
-        String musicId = catalogApi.createCategoryAndGetId("Music");
+        categoryApi.create("Books").andExpect(status().isCreated());
+        String musicId = categoryApi.createAndGetId("Music");
 
-        catalogApi.renameCategory(musicId, "books")
+        categoryApi.rename(musicId, "books")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.title").value("Category name already exists"));
     }
 
     @Test
     void renameUnknownCategoryIs404() throws Exception {
-        catalogApi.renameCategory(UUID.randomUUID().toString(), "Books")
+        categoryApi.rename(UUID.randomUUID().toString(), "Books")
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Category not found"));
     }
 
     @Test
     void rejectsInvalidName() throws Exception {
-        catalogApi.createCategory("").andExpect(status().isBadRequest());
-        catalogApi.createCategory("   ").andExpect(status().isBadRequest());
-        catalogApi.createCategory("a".repeat(81)).andExpect(status().isBadRequest());
-        catalogApi.createCategory("a\\u0000b").andExpect(status().isBadRequest());
+        categoryApi.create("").andExpect(status().isBadRequest());
+        categoryApi.create("   ").andExpect(status().isBadRequest());
+        categoryApi.create("a".repeat(81)).andExpect(status().isBadRequest());
+        categoryApi.create("a\\u0000b").andExpect(status().isBadRequest());
 
-        String booksId = catalogApi.createCategoryAndGetId("Books");
-        catalogApi.renameCategory(booksId, "").andExpect(status().isBadRequest());
-        catalogApi.renameCategory(booksId, "a".repeat(81)).andExpect(status().isBadRequest());
+        String booksId = categoryApi.createAndGetId("Books");
+        categoryApi.rename(booksId, "").andExpect(status().isBadRequest());
+        categoryApi.rename(booksId, "a".repeat(81)).andExpect(status().isBadRequest());
     }
 }
