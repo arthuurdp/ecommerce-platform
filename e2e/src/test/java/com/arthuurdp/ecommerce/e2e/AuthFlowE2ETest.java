@@ -2,6 +2,7 @@ package com.arthuurdp.ecommerce.e2e;
 
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -14,6 +15,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AuthFlowE2ETest {
     private static final String GATEWAY = System.getProperty("e2e.gatewayUrl", "http://localhost:8080");
     private static final String EUREKA = System.getProperty("e2e.eurekaUrl", "http://localhost:8761");
+
+    @BeforeAll
+    static void waitUntilGatewayRoutesToAuthService() throws InterruptedException {
+        Instant deadline = Instant.now().plus(Duration.ofSeconds(120));
+        int status = 0;
+        while (Instant.now().isBefore(deadline)) {
+            try {
+                status = given().contentType(ContentType.JSON).body("{}").post(GATEWAY + "/api/v1/auth/login").statusCode();
+                if (status == 400) {
+                    return;
+                }
+            } catch (Exception e) {
+                status = -1;
+            }
+            Thread.sleep(2000);
+        }
+
+        assertThat(status).as("gateway answer for an empty login, which auth-service rejects with 400").isEqualTo(400);
+    }
 
     @Test
     void customerJourneyThroughGateway() {
