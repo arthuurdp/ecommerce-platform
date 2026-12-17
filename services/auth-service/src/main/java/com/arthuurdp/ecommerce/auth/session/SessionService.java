@@ -12,7 +12,7 @@ import com.arthuurdp.ecommerce.auth.account.AccountRepository;
 import com.arthuurdp.ecommerce.auth.account.RegistrationService;
 import com.arthuurdp.ecommerce.auth.security.PasswordBytes;
 import com.arthuurdp.ecommerce.auth.session.dto.TokenResponse;
-import com.arthuurdp.ecommerce.auth.session.exception.InvalidCredentialsException;
+import com.arthuurdp.ecommerce.auth.shared.exceptions.InvalidCredentialsException;
 import com.arthuurdp.ecommerce.auth.token.AccessTokenService;
 import com.arthuurdp.ecommerce.auth.token.RefreshTokenService;
 import com.arthuurdp.ecommerce.auth.token.config.JwtProperties;

@@ -1,10 +1,11 @@
 package com.arthuurdp.ecommerce.auth.account;
 
-import com.arthuurdp.ecommerce.auth.account.exception.EmailAlreadyRegisteredException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.arthuurdp.ecommerce.auth.shared.exceptions.EmailAlreadyRegisteredException;
 
 import java.util.Locale;
 

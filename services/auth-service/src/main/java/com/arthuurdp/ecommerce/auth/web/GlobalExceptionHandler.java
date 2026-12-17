@@ -1,12 +1,13 @@
 package com.arthuurdp.ecommerce.auth.web;
 
-import com.arthuurdp.ecommerce.auth.account.exception.EmailAlreadyRegisteredException;
-import com.arthuurdp.ecommerce.auth.session.exception.InvalidCredentialsException;
-import com.arthuurdp.ecommerce.auth.session.exception.InvalidRefreshTokenException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import com.arthuurdp.ecommerce.auth.shared.exceptions.EmailAlreadyRegisteredException;
+import com.arthuurdp.ecommerce.auth.shared.exceptions.InvalidCredentialsException;
+import com.arthuurdp.ecommerce.auth.shared.exceptions.InvalidRefreshTokenException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {

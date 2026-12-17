@@ -1,4 +1,4 @@
-package com.arthuurdp.ecommerce.auth.account.exception;
+package com.arthuurdp.ecommerce.auth.shared.exceptions;
 
 public class EmailAlreadyRegisteredException extends RuntimeException {
     public EmailAlreadyRegisteredException(String email) {
