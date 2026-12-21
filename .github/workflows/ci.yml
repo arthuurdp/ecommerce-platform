@@ -81,6 +81,8 @@ jobs:
             module: platform/api-gateway
           - name: auth-service
             module: services/auth-service
+          - name: catalog-service
+            module: services/catalog-service
     steps:
       - uses: actions/checkout@v7
 

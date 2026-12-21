@@ -399,15 +399,19 @@ create index ix_products_category_id on products (category_id);
 - [ ] **Step 3: Extend Compose**
 
   - `catalog-db`: copy `auth-db`, with database and user `catalog`, variable `CATALOG_DB_PASSWORD` and volume `catalog-db-data`.
-  - `catalog-service`: copy `auth-service` without the keys volume and the admin and JWT variables; add `AUTH_JWKS_URI: http://auth-service:8081/.well-known/jwks.json`; healthcheck on port 8083. It depends on `catalog-db` and `discovery-server`, but not on `auth-service`: the key is fetched on the first token, so one service does not need the other to start.
+  - `catalog-service`: copy `auth-service` (including `mem_limit: 384m`) without the keys volume and the admin and JWT variables; add `AUTH_JWKS_URI: http://auth-service:8081/.well-known/jwks.json`; healthcheck on port 8083. It depends on `catalog-db` and `discovery-server`, but not on `auth-service`: the key is fetched on the first token, so one service does not need the other to start.
   - `api-gateway` also depends on `catalog-service` being healthy.
   - Add `CATALOG_DB_PASSWORD=change-me` to `.env.example` **and to your own `.env`**. Without it, Compose refuses to start.
 
 - [ ] **Step 4: Write `CatalogFlowE2ETest`**
 
-Read `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `../deploy/compose/.env` with `java.util.Properties`, so it works in CI and on your machine. Use random names, because the database keeps data between runs. Flow, all through the gateway:
+Read `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `../deploy/compose/.env` with `java.util.Properties`, so it works in CI and on your machine. Use random names, because the database keeps data between runs.
+
+First, in a `@BeforeAll`, wait up to 120 seconds until the gateway routes to both services, as `AuthFlowE2ETest` does: an empty login (`POST /api/v1/auth/login` with `{}`) must answer 400, and `GET /api/v1/categories` must answer 200. Before Eureka has propagated, both answer 503. JUnit does not guarantee which test class runs first, so this class cannot rely on the wait in `AuthFlowE2ETest`. Move the waiting loop into a small shared helper in the `e2e` module instead of copying it.
+
+Flow, all through the gateway:
 1. Log in as admin; create a category and a product (201 each).
-2. Without a token, find the product by ID and in the category listing (200).
+2. Without a token, find the product by ID, and in `GET /api/v1/products?categoryId=...` (200).
 3. Register and log in as a customer; creating a product answers 403.
 
 - [ ] **Step 5: Run the real stack**

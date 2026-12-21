@@ -13,26 +13,12 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AuthFlowE2ETest {
-    private static final String GATEWAY = System.getProperty("e2e.gatewayUrl", "http://localhost:8080");
+    private static final String GATEWAY = Gateway.URL;
     private static final String EUREKA = System.getProperty("e2e.eurekaUrl", "http://localhost:8761");
 
     @BeforeAll
-    static void waitUntilGatewayRoutesToAuthService() throws InterruptedException {
-        Instant deadline = Instant.now().plus(Duration.ofSeconds(120));
-        int status = 0;
-        while (Instant.now().isBefore(deadline)) {
-            try {
-                status = given().contentType(ContentType.JSON).body("{}").post(GATEWAY + "/api/v1/auth/login").statusCode();
-                if (status == 400) {
-                    return;
-                }
-            } catch (Exception e) {
-                status = -1;
-            }
-            Thread.sleep(2000);
-        }
-
-        assertThat(status).as("gateway answer for an empty login, which auth-service rejects with 400").isEqualTo(400);
+    static void waitForGateway() throws InterruptedException {
+        Gateway.waitUntilRoutesAreReady();
     }
 
     @Test
@@ -66,13 +52,13 @@ class AuthFlowE2ETest {
         String apps = "";
         while (Instant.now().isBefore(deadline)) {
             apps = given().accept(ContentType.JSON).get(EUREKA + "/eureka/apps").asString();
-            if (apps.contains("AUTH-SERVICE") && apps.contains("API-GATEWAY")) {
+            if (apps.contains("AUTH-SERVICE") && apps.contains("CATALOG-SERVICE") && apps.contains("API-GATEWAY")) {
                 break;
             }
             Thread.sleep(2000);
         }
 
-        assertThat(apps).contains("AUTH-SERVICE", "API-GATEWAY");
+        assertThat(apps).contains("AUTH-SERVICE", "CATALOG-SERVICE", "API-GATEWAY");
     }
 
     private static String refreshBody(String refreshToken) {

@@ -48,12 +48,38 @@ curl -s -X POST localhost:8080/api/v1/auth/refresh -H "Content-Type: application
 
 An admin account is created at startup from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`.
 
+### Catalog
+
+Reading the catalog needs no token. Creating and editing categories and products needs an admin token: log in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` and use its `accessToken`.
+
+```bash
+curl -s -X POST localhost:8080/api/v1/categories -H "Authorization: Bearer <admin accessToken>" \
+  -H "Content-Type: application/json" -d '{"name":"Books"}'
+
+curl -s -X POST localhost:8080/api/v1/products -H "Authorization: Bearer <admin accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{"categoryId":"<category id>","name":"Clean Code","description":"A book about writing readable code","priceCents":4990}'
+
+curl -s "localhost:8080/api/v1/categories"
+curl -s "localhost:8080/api/v1/products?page=0&size=20"
+curl -s "localhost:8080/api/v1/products?categoryId=<category id>"
+curl -s "localhost:8080/api/v1/products?ids=<product id>,<another product id>"
+curl -s localhost:8080/api/v1/products/<product id>
+
+curl -s -X PATCH localhost:8080/api/v1/products/<product id>/deactivate -H "Authorization: Bearer <admin accessToken>"
+```
+
+- Prices are whole cents: `4990` is 49.90.
+- Lists are paged: `page` starts at 0, `size` is 20 by default and at most 100, and the order is by name.
+- `?ids=` returns a plain list of up to 100 active products, for other services that need several products at once.
+- A deactivated product or category answers 404 and disappears from the lists. Products already in a deactivated category stay on sale.
+
 ## Tests
 
 | Command | What it runs |
 |---|---|
 | `./mvnw verify` | Unit and integration tests for every module (Testcontainers starts Postgres, so Docker must be running) |
-| `./mvnw -pl e2e verify -Pe2e` | End-to-end smoke test against the running Compose stack |
+| `./mvnw -pl e2e verify -Pe2e` | End-to-end tests against the running Compose stack: the auth flow and the catalog flow |
 
 ## Stop
 
@@ -61,7 +87,7 @@ An admin account is created at startup from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in 
 docker compose -f deploy/compose/compose.yaml down
 ```
 
-Add `-v` to also delete the database volume.
+Add `-v` to also delete the database volumes.
 
 ## Troubleshooting
 

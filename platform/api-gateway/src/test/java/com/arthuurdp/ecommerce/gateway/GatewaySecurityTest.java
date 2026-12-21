@@ -61,6 +61,22 @@ class GatewaySecurityTest {
     }
 
     @Test
+    void browsingIsPublic() {
+        client.get().uri("/api/v1/products").exchange().expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        client.get().uri("/api/v1/products/0190a8e2-0000-7000-8000-000000000000").exchange().expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        client.get().uri("/api/v1/categories").exchange().expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        client.get().uri("/api/v1/categories").header(HttpHeaders.AUTHORIZATION, "Bearer garbage").exchange().expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    @Test
+    void catalogWritesRequireToken() {
+        client.post().uri("/api/v1/products").contentType(MediaType.APPLICATION_JSON).bodyValue("{}").exchange().expectStatus().isUnauthorized();
+        client.put().uri("/api/v1/products/0190a8e2-0000-7000-8000-000000000000").contentType(MediaType.APPLICATION_JSON).bodyValue("{}").exchange().expectStatus().isUnauthorized();
+        client.patch().uri("/api/v1/products/0190a8e2-0000-7000-8000-000000000000/deactivate").exchange().expectStatus().isUnauthorized();
+        client.post().uri("/api/v1/categories").contentType(MediaType.APPLICATION_JSON).bodyValue("{}").exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
     void unknownPathRequiresAuthentication() {
         client.get().uri("/api/nothing").exchange().expectStatus().isUnauthorized();
     }
