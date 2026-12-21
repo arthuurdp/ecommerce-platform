@@ -38,32 +38,32 @@ public class CategoryController {
     @GetMapping
     public ResponseEntity<PagedModel<CategoryResponse>> getAllActiveCategories(@RequestParam(defaultValue = "0") @Min(0) @Max(1000) int page, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by("name", "id"));
-        return ResponseEntity.ok(new PagedModel<>(categoryService.getAllActiveCategories(pageRequest).map(categoryMapper::toResponse)));
+        return ResponseEntity.ok(new PagedModel<>(categoryService.getAllActive(pageRequest).map(categoryMapper::toResponse)));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<CategoryResponse> getActiveCategoryById(@PathVariable UUID id) {
-        return ResponseEntity.ok(categoryMapper.toResponse(categoryService.getActiveCategoryById(id)));
+        return ResponseEntity.ok(categoryMapper.toResponse(categoryService.getActiveById(id)));
     }
 
     @PostMapping
     public ResponseEntity<CategoryResponse> createCategory(@Valid @RequestBody CreateAndUpdateCategoryRequest request) {
-        Category category = categoryService.createCategory(request);
+        Category category = categoryService.create(request);
         return ResponseEntity.created(URI.create("/v1/categories/" + category.getId())).body(categoryMapper.toResponse(category));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<CategoryResponse> updateCategory(@PathVariable UUID id, @Valid @RequestBody CreateAndUpdateCategoryRequest request) {
-        return ResponseEntity.ok(categoryMapper.toResponse(categoryService.updateCategory(id, request)));
+        return ResponseEntity.ok(categoryMapper.toResponse(categoryService.update(id, request)));
     }
 
     @PatchMapping("/{id}/activate")
     public ResponseEntity<CategoryResponse> activateCategory(@PathVariable UUID id) {
-        return ResponseEntity.ok(categoryMapper.toResponse(categoryService.activateCategory(id)));
+        return ResponseEntity.ok(categoryMapper.toResponse(categoryService.activate(id)));
     }
 
     @PatchMapping("/{id}/deactivate")
     public ResponseEntity<CategoryResponse> deactivateCategory(@PathVariable UUID id) {
-        return ResponseEntity.ok(categoryMapper.toResponse(categoryService.deactivateCategory(id)));
+        return ResponseEntity.ok(categoryMapper.toResponse(categoryService.deactivate(id)));
     }
 }

@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.arthuurdp.ecommerce.catalog.shared.exceptions.NameAlreadyExistsException;
 import com.arthuurdp.ecommerce.catalog.shared.exceptions.ResourceNotFoundException;
+import com.arthuurdp.ecommerce.catalog.shared.exceptions.UnknownCategoryException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -18,6 +19,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     ProblemDetail resourceNotFound(ResourceNotFoundException e) {
         return problem(HttpStatus.NOT_FOUND, e.getResource() + " not found", e.getMessage());
+    }
+
+    @ExceptionHandler(UnknownCategoryException.class)
+    ProblemDetail unknownCategory(UnknownCategoryException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Unknown category", e.getMessage());
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, String detail) {
