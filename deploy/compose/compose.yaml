@@ -68,6 +68,47 @@ services:
       retries: 12
       start_period: 40s
 
+  catalog-db:
+    image: postgres:18-alpine
+    command: postgres -c shared_buffers=32MB -c max_connections=30
+    mem_limit: 128m
+    environment:
+      POSTGRES_DB: catalog
+      POSTGRES_USER: catalog
+      POSTGRES_PASSWORD: ${CATALOG_DB_PASSWORD:?set CATALOG_DB_PASSWORD in deploy/compose/.env}
+    volumes:
+      - catalog-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U catalog -d catalog"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  catalog-service:
+    build:
+      <<: *spring-build
+      args:
+        MODULE: services/catalog-service
+    mem_limit: 384m
+    environment:
+      CATALOG_DB_URL: jdbc:postgresql://catalog-db:5432/catalog
+      CATALOG_DB_USER: catalog
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD}
+      EUREKA_URL: http://discovery-server:8761/eureka
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      AUTH_JWKS_URI: http://auth-service:8081/.well-known/jwks.json
+    depends_on:
+      catalog-db:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8083/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 40s
+
   api-gateway:
     build:
       <<: *spring-build
@@ -83,6 +124,8 @@ services:
     depends_on:
       auth-service:
         condition: service_healthy
+      catalog-service:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health/readiness"]
       interval: 10s
@@ -92,3 +135,4 @@ services:
 
 volumes:
   auth-db-data:
+  catalog-db-data:
