@@ -35,6 +35,9 @@ public class Product extends BaseEntity {
     @Column(nullable = false)
     private long priceCents;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
     protected Product() {
     }
 
@@ -79,5 +82,13 @@ public class Product extends BaseEntity {
 
     public void setPriceCents(long priceCents) {
         this.priceCents = priceCents;
-    } 
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
 }

@@ -25,7 +25,7 @@
 
 | Topic | Decision |
 |---|---|
-| Deactivate and reactivate | Categories: `PATCH /v1/categories/{id}/deactivate` and `/activate`; their `PUT` changes only the name. Products: `PUT` with `active: false` or `true`. There is no `DELETE`: later phases will refer to products by ID. |
+| Deactivate and reactivate | Categories: `PATCH /v1/categories/{id}/deactivate` and `/activate`; their `PUT` changes only the name. Products: the same, `PATCH /v1/products/{id}/deactivate` and `/activate`; their `PUT` changes every field except `active`. There is no `DELETE`: later phases will refer to products by ID. |
 | Inactive products | Never returned by a `GET`. By ID they answer 404. |
 | Inactive category | Hidden from `GET /categories`; by ID it answers 404. Rejected for new products. Products already in it stay on sale. |
 | Category names | Unique, ignoring case. A duplicate answers 409. |
@@ -271,33 +271,37 @@ create unique index uq_categories_name on categories (lower(name));
 - Consumes: `BaseEntity`, `Category`, `CategoryRepository.findByIdAndActiveTrue`, `ResourceNotFoundException`, `CategoryApi`.
 - Produces:
   - `Product extends BaseEntity`: `getId()`, `getName()`, `getDescription()`, `getPriceCents()`, `getCategory()`, `isActive()`, constructor `Product(Category category, String name, String description, long priceCents)` (starts active). The ID comes from `@UuidGenerator(style = VERSION_7)`, as in `Category`.
-  - `ProductRepository extends JpaRepository<Product, UUID>`, with `Optional<Product> findById(UUID)` and `Optional<Product> findByIdAndActiveTrue(UUID)`, both annotated `@EntityGraph(attributePaths = "category")`.
-  - `ProductService`, returning entities like `CategoryService`: `createProduct(CreateProductRequest)`, `updateProduct(UUID, UpdateProductRequest)`, `getActiveProductById(UUID)`.
+  - `ProductRepository extends JpaRepository<Product, UUID>`, with `Optional<Product> findById(UUID)` and `Optional<Product> findByIdAndActiveTrue(UUID)`, both annotated `@EntityGraph(attributePaths = "category")`; `findById` is an `@Override` of the inherited method.
+  - `ProductService`, returning entities like `CategoryService`: `create(CreateProductRequest)`, `update(UUID, UpdateProductRequest)`, `activate(UUID)`, `deactivate(UUID)`, `getActiveById(UUID)`. `CategoryService` uses the same short names.
   - `ProductResponse(UUID id, String name, String description, long priceCents, UUID categoryId, String categoryName, boolean active, Instant createdAt, Instant updatedAt)`.
   - `UnknownCategoryException(UUID categoryId)`: 400, title `Unknown category`.
-  - Test helper `ProductApi(MockMvc)`, in the test package `product` and independent of `CategoryApi`: `create(String categoryId, String name, long priceCents)` returns `ResultActions`, `createAndGetId(...)` with the same parameters returns the ID, and `update(String id, String categoryId, String name, long priceCents, boolean active)` returns `ResultActions`; these use the description `"A description"`. `createFromJson(String json)` and `updateFromJson(String id, String json)` send any body, for the validation tests. All send the admin token.
+  - Test helper `ProductApi(MockMvc)`, in the test package `product` and independent of `CategoryApi`: `create(String categoryId, String name, long priceCents)` returns `ResultActions`, `createAndGetId(...)` with the same parameters returns the ID, and `update(String id, String categoryId, String name, long priceCents)` returns `ResultActions`; these use the description `"A description"`. `activate(String id)` and `deactivate(String id)` call the `PATCH` endpoints. `createFromJson(String json)` and `updateFromJson(String id, String json)` send any body, for the validation tests. All send the admin token.
 
 | Endpoint | Body | Answers |
 |---|---|---|
 | `POST /v1/products` | `CreateProductRequest(categoryId, name, description, priceCents)` | 201 with `Location: /v1/products/{id}`, 400 |
-| `PUT /v1/products/{id}` | `UpdateProductRequest`: the same fields plus `active` | 200, 400, 404 |
+| `PUT /v1/products/{id}` | `UpdateProductRequest`: the same fields | 200, 400, 404 |
 | `GET /v1/products/{id}` | | 200; 404 if unknown or inactive; 400 if the ID is malformed |
+| `PATCH /v1/products/{id}/activate` | | 200, 404 |
+| `PATCH /v1/products/{id}/deactivate` | | 200, 404 |
 
-The `GET` is public; `POST` and `PUT` need the `ADMIN` role. The two requests stay separate, unlike categories, because only the `PUT` carries `active`.
+The `GET` is public; everything else needs the `ADMIN` role.
 
 - [ ] **Step 1: Write `ProductTest`** (failing). It builds a `CategoryApi` and a `ProductApi` from the same `MockMvc`. Every test starts with a category `Books` created through `CategoryApi`:
 
   - `adminCreatesProductAndAnyoneReadsIt`: 201 with a `Location` header; an anonymous `GET` by ID returns `priceCents` 4990, `categoryName` `Books` and `active` `true`.
-  - `onlyAdminsManageProducts`: `POST` without a token answers 401, with a customer token 403.
+  - `onlyAdminsManageProducts`: `POST`, `PUT` and `PATCH` without a token answer 401, with a customer token 403.
   - `rejectsInvalidPrice`: `0`, `-1`, `10.50`, `100000000` and a missing `priceCents` all answer 400.
   - `rejectsInvalidText`: blank name, 201-character name, 2001-character description, blank description, and `\\u0000` in the name or in the description answer 400. A description with a line break (`\\n`) answers 201.
   - `unknownOrInactiveCategoryIsRejected`: a random `categoryId` and a deactivated category both answer 400 with title `Unknown category`; a missing `categoryId` answers 400.
   - `adminUpdatesProduct`: change every field and move the product to an active category `Music`; the `GET` shows the new values and `categoryName` `Music`.
   - `editingKeepsInactiveCategory`: deactivate `Books`; a `PUT` that keeps the product in `Books` answers 200.
   - `movingProductToInactiveCategoryIsRejected`: with `Music` deactivated, a `PUT` that moves the product there answers 400 with title `Unknown category`.
-  - `deactivatedProductIsHidden`: after a `PUT` with `active: false`, the `GET` answers 404 with title `Product not found`; a second `PUT` with `active: true` answers 200, and the `GET` answers 200 again.
+  - `deactivatedProductIsHidden`: after `PATCH .../deactivate` (200, `active` `false`), the `GET` answers 404 with title `Product not found`; after `PATCH .../activate` (200, `active` `true`), the `GET` answers 200 again.
+  - `inactiveProductCanStillBeEdited`: a `PUT` on a deactivated product answers 200 and leaves it inactive.
+  - `activatingOrDeactivatingUnknownProductIs404`: title `Product not found`.
   - `unknownProductIs404`: a `GET` and a `PUT` with a random ID both answer 404 with title `Product not found`.
-  - `malformedIdIs400`: `GET /v1/products/abc`.
+  - `malformedIdIs400`: `GET`, `PUT` and `PATCH .../deactivate` on `/v1/products/abc`.
 
 - [ ] **Step 2: Run** `./mvnw -pl services/catalog-service verify`. Expected: the new tests fail with 404 or 401.
 
@@ -314,12 +318,13 @@ create index ix_products_category_id on products (category_id);
 - [ ] **Step 5: Implement the feature**
 
   - `priceCents` is `@NotNull @Positive @Max(99_999_999) Long`. A decimal such as `10.50` already answers 400, because Task 1 set `accept-float-as-int: false`.
-  - `categoryId` is `@NotNull UUID`. `name` follows the category rule with a maximum of 200, trimmed in the compact constructor. `description` is `@NotBlank @Size(max = 2000) @Pattern(regexp = "[^\\x00]*")`: it refuses NUL but still allows line breaks, which `\\P{Cntrl}` would refuse. `active` in the `PUT` is `@NotNull Boolean`.
+  - `categoryId` is `@NotNull UUID`. `name` follows the category rule with a maximum of 200, trimmed in the compact constructor. `description` is `@NotBlank @Size(max = 2000) @Pattern(regexp = "[^\\x00]*")`: it refuses NUL but still allows line breaks, which `\\P{Cntrl}` would refuse.
   - `Product.category` is `@ManyToOne(fetch = FetchType.LAZY, optional = false)` with `@JoinColumn(name = "category_id")`.
   - On create, load the category with `findByIdAndActiveTrue`; if it is missing, throw `UnknownCategoryException`. A random ID and an inactive category give the same answer.
-  - On update, find the product with `findById`, not `findByIdAndActiveTrue`: an inactive product must still be editable, or it could never be reactivated. If `categoryId` is the product's current category, keep it even if it is inactive; only a different category is loaded with `findByIdAndActiveTrue`.
+  - On update, activate and deactivate, find the product with `findById`, not `findByIdAndActiveTrue`: an inactive product must still be editable, or it could never be reactivated. If `categoryId` is the product's current category, keep it even if it is inactive; only a different category is loaded with `findByIdAndActiveTrue`.
   - Product names are not unique, so there is no `try`/`catch` around the save, unlike categories.
   - The controller maps the entity, as with categories, after the transaction has ended (`open-in-view: false`). `ProductMapper` reads `product.getCategory().getName()`, so the category must already be loaded: that is why both repository methods carry the `@EntityGraph`. Without it you get the same `LazyInitializationException` as in auth-service. On create, the category is the entity you loaded, so it is already there.
+  - Put `@Transactional` on `update`, `activate` and `deactivate`. Without it, the product found by `findById` is detached when that call returns, `save` runs `merge`, and `merge` returns a new copy whose category was never loaded: the mapper then throws `LazyInitializationException` despite the `@EntityGraph`.
   - `GlobalExceptionHandler` maps `UnknownCategoryException` to 400 with title `Unknown category`. Missing products reuse `ResourceNotFoundException("Product", "id", id)`.
 
 - [ ] **Step 6: Run and see them pass**, then commit: `feat(catalog): add product management`
@@ -335,10 +340,10 @@ create index ix_products_category_id on products (category_id);
 - Modify: `ProductRepository`, `ProductService`, `ProductController`
 
 **Interfaces:**
-- Consumes: `CategoryApi.createAndGetId`, `ProductApi.createAndGetId`, `ProductApi.update`, `ProductMapper`.
+- Consumes: `CategoryApi.createAndGetId`, `CategoryApi.deactivate`, `ProductApi.createAndGetId`, `ProductApi.deactivate`, `ProductMapper`.
 - Produces:
   - `ProductRepository`: `Page<Product> findByActiveTrue(Pageable)`, `Page<Product> findByCategoryIdAndActiveTrue(UUID, Pageable)` and `List<Product> findByIdInAndActiveTrue(Collection<UUID>)`, all with `@EntityGraph(attributePaths = "category")`.
-  - `ProductService`: `getAllActiveProducts(UUID categoryId, PageRequest)`, where a null `categoryId` means every category, and `getActiveProductsByIds(List<UUID>)`.
+  - `ProductService`: `getAllActive(UUID categoryId, PageRequest)`, where a null `categoryId` means every category, and `getActiveByIds(List<UUID>)`.
   - The two listing endpoints. order-service will use the second one in phase 3.
 
 | Endpoint | Answer |
@@ -349,10 +354,12 @@ create index ix_products_category_id on products (category_id);
 - [ ] **Step 1: Write `ProductBrowsingTest`** (failing):
 
   - `listsActiveProductsInPages`: with 3 active products and 1 inactive, `size=2` returns 2 items, `$.page.totalElements` 3 and `$.page.totalPages` 2; `page=1` returns the third. Assert the names in order.
-  - `filtersByCategory`: only products of that category. An unknown category returns an empty `content` with 200.
+  - `filtersByCategory`: only products of that category. An unknown category returns an empty `content` with 200; `categoryId=abc` answers 400.
+  - `productsInInactiveCategoryStayListed`: after the category is deactivated, its products still appear, with and without the filter.
   - `rejectsInvalidPaging`: `size=0`, `size=101`, `page=-1`, `page=1001` and `page=abc` answer 400.
   - `findsProductsByIds`: two active, one inactive and one random ID return exactly the two active ones.
-  - `rejectsMoreThan100Ids`: 101 IDs answer 400.
+  - `rejectsMoreThan100Ids`: 100 IDs answer 200, 101 IDs answer 400.
+  - `rejectsMalformedIds`: `ids=abc` answers 400.
   - `browsingIgnoresInvalidToken`: `Authorization: Bearer garbage` answers 200.
 
 - [ ] **Step 2: Run and see them fail.**
