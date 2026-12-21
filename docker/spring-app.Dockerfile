@@ -20,7 +20,7 @@ COPY . .
 
 # Build only the requested module (and what it depends on). The cache mount
 # keeps downloaded dependencies between image builds.
-RUN --mount=type=cache,target=/root/.m2 \
+RUN --mount=type=cache,target=/root/.m2,sharing=locked \
     ./mvnw -B -q -pl ${MODULE} -am package -DskipTests
 
 # Split the fat jar into layers: dependencies change rarely, application code often.
