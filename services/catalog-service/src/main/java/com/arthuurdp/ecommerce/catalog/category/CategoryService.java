@@ -19,15 +19,15 @@ public class CategoryService {
         this.categoryRepository = categoryRepository;
     }
 
-    public Page<Category> getAllActiveCategories(PageRequest pageRequest) {
+    public Page<Category> getAllActive(PageRequest pageRequest) {
         return categoryRepository.findByActiveTrue(pageRequest);
     }
 
-    public Category getActiveCategoryById(UUID id) {
-        return categoryRepository.findByIdAndActiveTrue(id).orElseThrow(() -> new ResourceNotFoundException("Category", "id", id));
+    public Category getActiveById(UUID id) {
+        return categoryRepository.findByIdAndActiveTrue(id).orElseThrow(() -> new ResourceNotFoundException("Category", "id", id)); 
     }
 
-    public Category createCategory(CreateAndUpdateCategoryRequest request) {
+    public Category create(CreateAndUpdateCategoryRequest request) {
         try {
             Category category = new Category(request.name());
             return categoryRepository.saveAndFlush(category);
@@ -36,25 +36,29 @@ public class CategoryService {
         }
     }
 
-    public Category updateCategory(UUID id, CreateAndUpdateCategoryRequest request) {
+    public Category update(UUID id, CreateAndUpdateCategoryRequest request) {
         try {
-            Category existingCategory = categoryRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Category", "id", id));
-            existingCategory.setName(request.name());
-            return categoryRepository.saveAndFlush(existingCategory);
+            Category category = findCategoryById(id);
+            category.setName(request.name());
+            return categoryRepository.saveAndFlush(category);
         } catch (DataIntegrityViolationException e) {
             throw new NameAlreadyExistsException("Category", request.name());
         }
     }
 
-    public Category activateCategory(UUID id) {
-        Category category = categoryRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Category", "id", id));
+    public Category activate(UUID id) {
+        Category category = findCategoryById(id);
         category.setActive(true);
         return categoryRepository.save(category);
     }
 
-    public Category deactivateCategory(UUID id) {
-        Category category = categoryRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Category", "id", id));
+    public Category deactivate(UUID id) {
+        Category category = findCategoryById(id);
         category.setActive(false);
         return categoryRepository.save(category);
+    }
+
+    private Category findCategoryById(UUID id) {
+        return categoryRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Category", "id", id));
     }
 }
