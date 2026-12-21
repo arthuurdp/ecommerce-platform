@@ -1,6 +1,7 @@
 package com.arthuurdp.ecommerce.catalog.product;
 
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -30,10 +31,18 @@ public class ProductApi {
         return JsonPath.read(response, "$.id");
     }
 
-    public ResultActions update(String id, String categoryId, String name, long priceCents, boolean active) throws Exception {
+    public ResultActions update(String id, String categoryId, String name, long priceCents) throws Exception {
         return updateFromJson(id, """
-                {"categoryId": "%s", "name": "%s", "description": "A description", "priceCents": %d, "active": %b}
-                """.formatted(categoryId, name, priceCents, active));
+                {"categoryId": "%s", "name": "%s", "description": "A description", "priceCents": %d}
+                """.formatted(categoryId, name, priceCents));
+    }
+
+    public ResultActions activate(String id) throws Exception {
+        return mvc.perform(patch("/v1/products/{id}/activate", id).header(AUTHORIZATION, TestTokens.admin()));
+    }
+
+    public ResultActions deactivate(String id) throws Exception {
+        return mvc.perform(patch("/v1/products/{id}/deactivate", id).header(AUTHORIZATION, TestTokens.admin()));
     }
 
     public ResultActions createFromJson(String json) throws Exception {

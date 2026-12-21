@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.http.HttpHeaders.LOCATION;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -70,6 +71,9 @@ class ProductTest extends AbstractIntegrationTest {
         String id = productApi.createAndGetId(booksId, "Clean Code", 4990);
         mvc.perform(put("/v1/products/{id}", id).contentType(MediaType.APPLICATION_JSON).content(json)).andExpect(status().isUnauthorized());
         mvc.perform(put("/v1/products/{id}", id).header(AUTHORIZATION, TestTokens.customer()).contentType(MediaType.APPLICATION_JSON).content(json)).andExpect(status().isForbidden());
+        mvc.perform(patch("/v1/products/{id}/deactivate", id)).andExpect(status().isUnauthorized());
+        mvc.perform(patch("/v1/products/{id}/deactivate", id).header(AUTHORIZATION, TestTokens.customer())).andExpect(status().isForbidden());
+        mvc.perform(patch("/v1/products/{id}/activate", id).header(AUTHORIZATION, TestTokens.customer())).andExpect(status().isForbidden());
     }
 
     @Test
@@ -146,7 +150,7 @@ class ProductTest extends AbstractIntegrationTest {
         String id = productApi.createAndGetId(booksId, "Clean Code", 4990);
         categoryApi.deactivate(booksId).andExpect(status().isOk());
 
-        productApi.update(id, booksId, "Clean Code, 2nd edition", 5990, true)
+        productApi.update(id, booksId, "Clean Code, 2nd edition", 5990)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Clean Code, 2nd edition"))
                 .andExpect(jsonPath("$.categoryName").value("Books"));
@@ -158,7 +162,7 @@ class ProductTest extends AbstractIntegrationTest {
         String musicId = categoryApi.createAndGetId("Music");
         categoryApi.deactivate(musicId).andExpect(status().isOk());
 
-        productApi.update(id, musicId, "Clean Code", 4990, true)
+        productApi.update(id, musicId, "Clean Code", 4990)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Unknown category"));
 
@@ -171,17 +175,40 @@ class ProductTest extends AbstractIntegrationTest {
     void deactivatedProductIsHidden() throws Exception {
         String id = productApi.createAndGetId(booksId, "Clean Code", 4990);
 
-        productApi.update(id, booksId, "Clean Code", 4990, false)
+        productApi.deactivate(id)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(false));
         mvc.perform(get("/v1/products/{id}", id))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Product not found"));
 
-        productApi.update(id, booksId, "Clean Code", 4990, true)
+        productApi.activate(id)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(true));
         mvc.perform(get("/v1/products/{id}", id)).andExpect(status().isOk());
+    }
+
+    @Test
+    void inactiveProductCanStillBeEdited() throws Exception {
+        String id = productApi.createAndGetId(booksId, "Clean Code", 4990);
+        productApi.deactivate(id).andExpect(status().isOk());
+
+        productApi.update(id, booksId, "Clean Code, 2nd edition", 5990)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Clean Code, 2nd edition"))
+                .andExpect(jsonPath("$.active").value(false));
+    }
+
+    @Test
+    void activatingOrDeactivatingUnknownProductIs404() throws Exception {
+        String unknownId = UUID.randomUUID().toString();
+
+        productApi.activate(unknownId)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Product not found"));
+        productApi.deactivate(unknownId)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Product not found"));
     }
 
     @Test
@@ -191,7 +218,7 @@ class ProductTest extends AbstractIntegrationTest {
         mvc.perform(get("/v1/products/{id}", unknownId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Product not found"));
-        productApi.update(unknownId, booksId, "Clean Code", 4990, true)
+        productApi.update(unknownId, booksId, "Clean Code", 4990)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Product not found"));
     }
@@ -199,7 +226,8 @@ class ProductTest extends AbstractIntegrationTest {
     @Test
     void malformedIdIs400() throws Exception {
         mvc.perform(get("/v1/products/abc")).andExpect(status().isBadRequest());
-        productApi.update("abc", booksId, "Clean Code", 4990, true).andExpect(status().isBadRequest());
+        productApi.update("abc", booksId, "Clean Code", 4990).andExpect(status().isBadRequest());
+        productApi.deactivate("abc").andExpect(status().isBadRequest());
     }
 
     private static String productJson(String categoryId, String name, String description, String priceCents) {
