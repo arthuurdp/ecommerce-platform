@@ -1,6 +1,7 @@
 package com.arthuurdp.ecommerce.catalog.product;
 
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.PageRequest;
@@ -24,6 +25,7 @@ import com.arthuurdp.ecommerce.catalog.product.dto.UpdateProductRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 
 @RestController
 @RequestMapping("/v1/products")
@@ -36,10 +38,15 @@ public class ProductController {
         this.productMapper = productMapper;
     }
 
-    @GetMapping
-    public ResponseEntity<PagedModel<ProductResponse>> getAllActiveProducts(@RequestParam(defaultValue = "0") @Min(0) @Max(1000) int page, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    @GetMapping(params = "!ids")
+    public ResponseEntity<PagedModel<ProductResponse>> getAllActiveProducts(@RequestParam(required = false) UUID categoryId, @RequestParam(defaultValue = "0") @Min(0) @Max(1000) int page, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by("name", "id"));
-        return ResponseEntity.ok(new PagedModel<>(productService.getAllActive(pageRequest).map(productMapper::toResponse)));
+        return ResponseEntity.ok(new PagedModel<>(productService.getAllActive(categoryId, pageRequest).map(productMapper::toResponse)));
+    }
+
+    @GetMapping(params = "ids")
+    public ResponseEntity<List<ProductResponse>> getAllActiveProductsByIds(@RequestParam @Size(max = 100) List<UUID> ids) {
+        return ResponseEntity.ok(productService.getAllActiveByIds(ids).stream().map(productMapper::toResponse).toList());
     }
 
     @GetMapping("/{id}")

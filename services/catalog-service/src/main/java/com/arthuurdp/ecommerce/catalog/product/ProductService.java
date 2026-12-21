@@ -1,5 +1,6 @@
 package com.arthuurdp.ecommerce.catalog.product;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -24,8 +25,15 @@ public class ProductService {
         this.categoryRepository = categoryRepository;
     }
 
-    public Page<Product> getAllActive(PageRequest pageRequest) {
-        return productRepository.findByActiveTrue(pageRequest);
+    public Page<Product> getAllActive(UUID categoryId, PageRequest pageRequest) {
+        if (categoryId == null) {
+            return productRepository.findByActiveTrue(pageRequest);
+        }
+        return productRepository.findByCategoryIdAndActiveTrue(categoryId, pageRequest);
+    }
+
+    public List<Product> getAllActiveByIds(List<UUID> ids) {
+        return productRepository.findByIdInAndActiveTrue(ids);
     }
 
     public Product getActiveById(UUID id) {
