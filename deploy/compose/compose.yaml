@@ -109,6 +109,47 @@ services:
       retries: 12
       start_period: 40s
 
+  inventory-db:
+    image: postgres:18-alpine
+    command: postgres -c shared_buffers=32MB -c max_connections=30
+    mem_limit: 128m
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: inventory
+      POSTGRES_PASSWORD: ${INVENTORY_DB_PASSWORD:?set INVENTORY_DB_PASSWORD in deploy/compose/.env}
+    volumes:
+      - inventory-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventory -d inventory"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  inventory-service:
+    build:
+      <<: *spring-build
+      args:
+        MODULE: services/inventory-service
+    mem_limit: 384m
+    environment:
+      INVENTORY_DB_URL: jdbc:postgresql://inventory-db:5432/inventory
+      INVENTORY_DB_USER: inventory
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD}
+      EUREKA_URL: http://discovery-server:8761/eureka
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      AUTH_JWKS_URI: http://auth-service:8081/.well-known/jwks.json
+    depends_on:
+      inventory-db:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8084/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 40s
+
   api-gateway:
     build:
       <<: *spring-build
@@ -126,6 +167,8 @@ services:
         condition: service_healthy
       catalog-service:
         condition: service_healthy
+      inventory-service:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health/readiness"]
       interval: 10s
@@ -136,3 +179,4 @@ services:
 volumes:
   auth-db-data:
   catalog-db-data:
+  inventory-db-data:

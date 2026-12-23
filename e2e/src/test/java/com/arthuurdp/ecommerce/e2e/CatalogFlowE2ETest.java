@@ -53,8 +53,17 @@ class CatalogFlowE2ETest {
         List<String> idsInCategory = given().queryParam("categoryId", categoryId).get(GATEWAY + "/api/v1/products").then().statusCode(200).extract().path("content.id");
         assertThat(idsInCategory).containsExactly(productId);
 
+        given().auth().oauth2(adminToken).contentType(ContentType.JSON).body(stockJson(10)).put(GATEWAY + "/api/v1/inventory/" + productId).then().statusCode(200);
+        assertThat(availableStock(productId)).isEqualTo(10);
+
         String customerToken = registerAndLoginCustomer();
         given().auth().oauth2(customerToken).contentType(ContentType.JSON).body(productJson(categoryId, "Customer product " + suffix)).post(GATEWAY + "/api/v1/products").then().statusCode(403);
+        given().auth().oauth2(customerToken).contentType(ContentType.JSON).body(stockJson(99)).put(GATEWAY + "/api/v1/inventory/" + productId).then().statusCode(403);
+        assertThat(availableStock(productId)).isEqualTo(10);
+    }
+
+    private static int availableStock(String productId) {
+        return given().get(GATEWAY + "/api/v1/inventory/" + productId).then().statusCode(200).extract().path("available");
     }
 
     private static Properties readEnvFile() throws IOException {
@@ -81,6 +90,12 @@ class CatalogFlowE2ETest {
         return """
                 {"email": "%s", "password": "%s"}
                 """.formatted(email, password);
+    }
+
+    private static String stockJson(int available) {
+        return """
+                {"available": %d}
+                """.formatted(available);
     }
 
     private static String productJson(String categoryId, String name) {

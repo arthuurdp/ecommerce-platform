@@ -74,12 +74,27 @@ curl -s -X PATCH localhost:8080/api/v1/products/<product id>/deactivate -H "Auth
 - `?ids=` returns a plain list of up to 100 active products, for other services that need several products at once.
 - A deactivated product or category answers 404 and disappears from the lists. Products already in a deactivated category stay on sale.
 
+### Inventory
+
+Reading stock needs no token. Setting it needs an admin token, as in the catalog.
+
+```bash
+curl -s -X PUT localhost:8080/api/v1/inventory/<product id> -H "Authorization: Bearer <admin accessToken>" \
+  -H "Content-Type: application/json" -d '{"available":10}'
+
+curl -s localhost:8080/api/v1/inventory/<product id>
+```
+
+- `available` is the number of units free to sell, from 0 to 1,000,000. `PUT` replaces it and never changes `reserved`.
+- `reserved` is the number of units held for orders that are not finished yet. It stays at 0 for now: nothing reserves stock over HTTP, and the checkout will do it in phase 4.
+- A product whose stock was never set answers 404. The service does not check that the product exists in the catalog.
+
 ## Tests
 
 | Command | What it runs |
 |---|---|
 | `./mvnw verify` | Unit and integration tests for every module (Testcontainers starts Postgres, so Docker must be running) |
-| `./mvnw -pl e2e verify -Pe2e` | End-to-end tests against the running Compose stack: the auth flow and the catalog flow |
+| `./mvnw -pl e2e verify -Pe2e` | End-to-end tests against the running Compose stack: the auth flow, and the catalog flow with stock |
 
 ## Stop
 
