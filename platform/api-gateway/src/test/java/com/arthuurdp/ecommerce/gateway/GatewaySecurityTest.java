@@ -77,6 +77,17 @@ class GatewaySecurityTest {
     }
 
     @Test
+    void stockIsPublicToRead() {
+        client.get().uri("/api/v1/inventory/0190a8e2-0000-7000-8000-000000000000").exchange().expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        client.get().uri("/api/v1/inventory/0190a8e2-0000-7000-8000-000000000000").header(HttpHeaders.AUTHORIZATION, "Bearer garbage").exchange().expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    @Test
+    void stockWritesRequireToken() {
+        client.put().uri("/api/v1/inventory/0190a8e2-0000-7000-8000-000000000000").contentType(MediaType.APPLICATION_JSON).bodyValue("{}").exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
     void unknownPathRequiresAuthentication() {
         client.get().uri("/api/nothing").exchange().expectStatus().isUnauthorized();
     }

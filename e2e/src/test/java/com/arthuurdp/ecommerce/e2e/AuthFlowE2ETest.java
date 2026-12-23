@@ -52,13 +52,13 @@ class AuthFlowE2ETest {
         String apps = "";
         while (Instant.now().isBefore(deadline)) {
             apps = given().accept(ContentType.JSON).get(EUREKA + "/eureka/apps").asString();
-            if (apps.contains("AUTH-SERVICE") && apps.contains("CATALOG-SERVICE") && apps.contains("API-GATEWAY")) {
+            if (apps.contains("AUTH-SERVICE") && apps.contains("CATALOG-SERVICE") && apps.contains("INVENTORY-SERVICE") && apps.contains("API-GATEWAY")) {
                 break;
             }
             Thread.sleep(2000);
         }
 
-        assertThat(apps).contains("AUTH-SERVICE", "CATALOG-SERVICE", "API-GATEWAY");
+        assertThat(apps).contains("AUTH-SERVICE", "CATALOG-SERVICE", "INVENTORY-SERVICE", "API-GATEWAY");
     }
 
     private static String refreshBody(String refreshToken) {

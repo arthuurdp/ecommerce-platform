@@ -23,6 +23,12 @@ spring:
                 - Path=/api/v1/products/**,/api/v1/categories/**
               filters:
                 - StripPrefix=1
+            - id: inventory-service
+              uri: lb://inventory-service
+              predicates:
+                - Path=/api/v1/inventory/**
+              filters:
+                - StripPrefix=1
 
 server:
   port: 8080
