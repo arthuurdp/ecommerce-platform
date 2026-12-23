@@ -1,5 +1,6 @@
 package com.arthuurdp.ecommerce.inventory.reservation;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,7 +27,7 @@ public class ReservationService {
         if (lines.stream().anyMatch(line -> line.quantity() <= 0)) throw new IllegalArgumentException("Quantity must be positive");
         if (lines.stream().map(ReservationLine::productId).distinct().count() != lines.size()) throw new IllegalArgumentException("A product appeared twice");
 
-        for (ReservationLine line : lines) {
+        for (ReservationLine line : lines.stream().sorted(Comparator.comparing(ReservationLine::productId)).toList()) {
             if (stockRepository.reserve(line.productId(), line.quantity()) == 0) throw new InsufficientStockException(line.productId());
             reservationRepository.save(new Reservation(orderId, line.productId(), line.quantity()));
         }
