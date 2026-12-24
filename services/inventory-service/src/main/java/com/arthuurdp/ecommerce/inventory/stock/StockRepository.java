@@ -39,4 +39,10 @@ public interface StockRepository extends JpaRepository<Stock, UUID> {
         where s.productId = :productId and s.reserved >= :quantity
         """)
     int commit(@Param("productId") UUID productId, @Param("quantity") int quantity);
+
+    @Modifying
+    @Query(nativeQuery = true, value = """
+        insert into stock (product_id, available) values (:productId, 0) on conflict do nothing
+        """)
+    void insertIfMissing(@Param("productId") UUID productId);
 }
