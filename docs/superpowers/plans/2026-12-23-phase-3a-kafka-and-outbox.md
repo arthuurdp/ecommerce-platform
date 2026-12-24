@@ -194,7 +194,7 @@ docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-co
 
 - [x] **Step 6: Compose and docs.** catalog-service gets `KAFKA_BOOTSTRAP_SERVERS` and waits for `kafka`. Claude adds `ProductCreated` to `docs/events.md`.
 
-- [ ] **Step 7: Commit:** `feat(catalog): publish ProductCreated through the outbox`
+- [x] **Step 7: Commit:** `feat(catalog): publish ProductCreated through the outbox`
 
 **Review checkpoint:** ask Claude to review before Task 3.
 
@@ -216,20 +216,20 @@ docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-co
   - `ProductCreatedHandler`: `void handle(UUID eventId, ProductCreated event)`, `@Transactional`
   - `StockService`: `void createIfMissing(UUID productId)`; `StockRepository`: `void insertIfMissing(UUID productId)`
 
-- [ ] **Step 1: Add the setup:** the three dependencies, the Kafka container in the tests, and `processed_events` in the `truncate`.
+- [x] **Step 1: Add the setup:** the three dependencies, the Kafka container in the tests, and `processed_events` in the `truncate`.
 
-- [ ] **Step 2: Write `CatalogEventListenerTest`** (failing). It sends JSON with `KafkaTemplate` and waits with Awaitility:
+- [x] **Step 2: Write `CatalogEventListenerTest`** (failing). It sends JSON with `KafkaTemplate` and waits with Awaitility:
   - `productCreatedCreatesEmptyStock`: the product's stock becomes 0 available and 0 reserved.
   - `keepsStockAlreadySetByAdmin`: stock set to 10, then the event arrives; it is still 10 and the event is in `processed_events`.
   - `repeatedEventIsAppliedOnce`: calling `handle` twice with the same `eventId` leaves one row in `processed_events`; the stock row is deleted between the calls and is not created again.
   - `unknownEventTypeIsIgnored`: a `ProductRenamed` event followed by a `ProductCreated` for another product; the second is processed and the first creates nothing.
   - `malformedMessageGoesToDeadLetterTopic`: `not json` followed by a valid event with the same key; the text appears on `catalog.events.DLT` and the valid event is processed.
 
-- [ ] **Step 3: Run and see them fail:** `./mvnw -pl services/inventory-service verify`.
+- [x] **Step 3: Run and see them fail:** `./mvnw -pl services/inventory-service verify`.
 
-- [ ] **Step 4: Write `V3__create_processed_events.sql`:** table `processed_events` with `event_id uuid` primary key and `processed_at timestamptz not null default now()`.
+- [x] **Step 4: Write `V3__create_processed_events.sql`:** table `processed_events` with `event_id uuid` primary key and `processed_at timestamptz not null default now()`.
 
-- [ ] **Step 5: Implement the consumer.**
+- [x] **Step 5: Implement the consumer.**
   - `markProcessed`: `insert into processed_events (event_id) values (:eventId) on conflict do nothing`; true if 1 row changed.
   - `insertIfMissing`: `insert into stock (product_id, available) values (:productId, 0) on conflict (product_id) do nothing`.
   - `CatalogEventListener` is a `@KafkaListener(topics = "catalog.events")` that receives a `String`, reads the envelope with `JsonMapper`, ignores types other than `ProductCreated`, and calls the handler.
@@ -239,9 +239,9 @@ docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-co
 
   `insertIfMissing` alone would already be safe to repeat. `processed_events` is here because phase 4's `ReserveStock` and the services that follow need the general pattern.
 
-- [ ] **Step 6: Run and see them pass.**
+- [x] **Step 6: Run and see them pass.**
 
-- [ ] **Step 7: Compose and docs.** inventory-service gets `KAFKA_BOOTSTRAP_SERVERS` and waits for `kafka`. In `docs/events.md`, Claude lists inventory-service as the consumer of `ProductCreated`.
+- [x] **Step 7: Compose and docs.** inventory-service gets `KAFKA_BOOTSTRAP_SERVERS` and waits for `kafka`. In `docs/events.md`, Claude lists inventory-service as the consumer of `ProductCreated`.
 
 - [ ] **Step 8: Commit:** `feat(inventory): create stock from ProductCreated events`
 

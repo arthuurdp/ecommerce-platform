@@ -163,11 +163,14 @@ services:
       INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD}
       EUREKA_URL: http://discovery-server:8761/eureka
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       AUTH_JWKS_URI: http://auth-service:8081/.well-known/jwks.json
     depends_on:
       inventory-db:
         condition: service_healthy
       discovery-server:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8084/actuator/health/readiness"]
