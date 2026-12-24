@@ -87,14 +87,38 @@ curl -s localhost:8080/api/v1/inventory/<product id>
 
 - `available` is the number of units free to sell, from 0 to 1,000,000. `PUT` replaces it and never changes `reserved`.
 - `reserved` is the number of units held for orders that are not finished yet. It stays at 0 for now: nothing reserves stock over HTTP, and the checkout will do it in phase 4.
-- A product whose stock was never set answers 404. The service does not check that the product exists in the catalog.
+- A new product gets its stock with 0 units a few seconds after it is created, through a Kafka event. Until the event arrives, or for an ID that is not a product, the answer is 404.
+- `PUT` does not check that the product exists in the catalog.
+
+### Kafka
+
+Services announce what happened through Kafka events, described in [events.md](events.md). Kafka has no port open on your machine, so its tools run inside the container.
+
+Read every message of a topic (`auth.events`, `catalog.events` or `catalog.events.DLT`):
+
+```bash
+docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic catalog.events --from-beginning --timeout-ms 10000
+```
+
+It stops after 10 seconds without new messages, and the `TimeoutException` it prints then is expected.
+
+See how far inventory-service has read (`LAG` is the number of messages still waiting):
+
+```bash
+docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group inventory-service
+```
+
+- In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` before these commands. Otherwise Git Bash changes the `/opt/...` path.
+- Messages survive `stop` and `start`, but `down` deletes them.
 
 ## Tests
 
 | Command | What it runs |
 |---|---|
-| `./mvnw verify` | Unit and integration tests for every module (Testcontainers starts Postgres, so Docker must be running) |
-| `./mvnw -pl e2e verify -Pe2e` | End-to-end tests against the running Compose stack: the auth flow, and the catalog flow with stock |
+| `./mvnw verify` | Unit and integration tests for every module (Testcontainers starts Postgres and Kafka, so Docker must be running) |
+| `./mvnw -pl e2e verify -Pe2e` | End-to-end tests against the running Compose stack: the auth flow, and the catalog flow with stock created through Kafka |
+
+On a machine with 8 GB of memory, stop the Compose stack before `./mvnw verify`: the tests start their own Postgres and Kafka containers.
 
 ## Stop
 

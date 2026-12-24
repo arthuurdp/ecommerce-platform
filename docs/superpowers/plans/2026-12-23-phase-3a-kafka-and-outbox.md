@@ -243,7 +243,7 @@ docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-co
 
 - [x] **Step 7: Compose and docs.** inventory-service gets `KAFKA_BOOTSTRAP_SERVERS` and waits for `kafka`. In `docs/events.md`, Claude lists inventory-service as the consumer of `ProductCreated`.
 
-- [ ] **Step 8: Commit:** `feat(inventory): create stock from ProductCreated events`
+- [x] **Step 8: Commit:** `feat(inventory): create stock from ProductCreated events`
 
 **Review checkpoint:** ask Claude to review before Task 4.
 
@@ -259,11 +259,11 @@ docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-co
 **Interfaces:**
 - Consumes: the whole stack from Tasks 1 to 3.
 
-- [ ] **Step 1: Extend `adminPublishesProductThatAnyoneCanBrowse`.** After creating the product and before setting its stock, poll `GET /api/v1/inventory/{productId}` for up to 30 seconds until it answers 200 with `available` 0. That proves the event went through Kafka. The rest of the test stays the same.
+- [x] **Step 1: Extend `adminPublishesProductThatAnyoneCanBrowse`.** After creating the product and before setting its stock, poll `GET /api/v1/inventory/{productId}` for up to 30 seconds until it answers 200 with `available` 0. That proves the event went through Kafka. The rest of the test stays the same.
 
-- [ ] **Step 2: Run it.** `docker compose -f deploy/compose/compose.yaml up -d --build --wait`, then `./mvnw -pl e2e verify -Pe2e`. Expected: 9 healthy containers and 3 tests passing.
+- [x] **Step 2: Run it.** `docker compose -f deploy/compose/compose.yaml up -d --build --wait`, then `./mvnw -pl e2e verify -Pe2e`. Expected: 9 healthy containers and 3 tests passing.
 
-- [ ] **Step 3: Docs** (Claude)**.**
+- [x] **Step 3: Docs** (Claude)**.**
   - `docs/how-to-run.md`: a "Kafka" section with the console consumer command, and a note to stop the Compose stack before running tests on a machine with little memory. In "Inventory", a new product now starts with stock 0 instead of answering 404.
   - `README.md`: the status line says phase 3 is in progress, with Kafka and the outbox done.
 
