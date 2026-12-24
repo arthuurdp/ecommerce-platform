@@ -9,12 +9,14 @@ import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 class CatalogFlowE2ETest {
     private static final String GATEWAY = Gateway.URL;
@@ -52,6 +54,8 @@ class CatalogFlowE2ETest {
 
         List<String> idsInCategory = given().queryParam("categoryId", categoryId).get(GATEWAY + "/api/v1/products").then().statusCode(200).extract().path("content.id");
         assertThat(idsInCategory).containsExactly(productId);
+
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(availableStock(productId)).isZero());
 
         given().auth().oauth2(adminToken).contentType(ContentType.JSON).body(stockJson(10)).put(GATEWAY + "/api/v1/inventory/" + productId).then().statusCode(200);
         assertThat(availableStock(productId)).isEqualTo(10);

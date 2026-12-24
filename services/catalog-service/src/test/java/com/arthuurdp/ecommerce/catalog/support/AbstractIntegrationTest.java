@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.arthuurdp.ecommerce.catalog.TestcontainersConfiguration;
 
-@SpringBootTest(properties = "eureka.client.enabled=false")
+@SpringBootTest(properties = {"eureka.client.enabled=false", "outbox.poll-interval=1h"})
 @AutoConfigureMockMvc
 @AutoConfigureMetrics
 @Import({TestcontainersConfiguration.class, TestTokens.class})
@@ -20,6 +20,6 @@ public abstract class AbstractIntegrationTest {
 
     @BeforeEach
     void cleanDatabase() {
-        jdbcTemplate.execute("truncate table products, categories");
+        jdbcTemplate.execute("truncate table outbox, products, categories");
     }
 }

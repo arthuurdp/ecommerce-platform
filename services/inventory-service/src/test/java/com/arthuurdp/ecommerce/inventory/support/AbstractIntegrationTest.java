@@ -20,6 +20,6 @@ public abstract class AbstractIntegrationTest {
 
     @BeforeEach
     void cleanDatabase() {
-        jdbcTemplate.execute("truncate table reservations, stock");
+        jdbcTemplate.execute("truncate table processed_events, reservations, stock");
     }
 }

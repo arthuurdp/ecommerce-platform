@@ -25,4 +25,9 @@ public class StockService {
         stockRepository.upsertAvailable(productId, request.available());
         return getByProductId(productId);
     }
+
+    @Transactional
+    public void createIfMissing(UUID productId) {
+        stockRepository.insertIfMissing(productId);
+    }
 }
