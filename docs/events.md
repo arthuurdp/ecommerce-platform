@@ -42,6 +42,7 @@ Every message is a JSON object with the same four fields:
 | Event | Topic | Key | Producer | Consumers |
 |---|---|---|---|---|
 | [`UserRegistered`](#userregistered) | `auth.events` | account ID | auth-service | none yet (user-service in phase 3b) |
+| [`ProductCreated`](#productcreated) | `catalog.events` | product ID | catalog-service | none yet (inventory-service is next) |
 
 ### `UserRegistered`
 
@@ -51,3 +52,11 @@ An account was created. This includes the admin account that auth-service create
 |---|---|---|
 | `userId` | UUID | ID of the account, the same as the `sub` claim in its access tokens |
 | `email` | string | Email of the account, trimmed and in lower case |
+
+### `ProductCreated`
+
+A product was added to the catalog. Updating, activating or deactivating a product does not send an event.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `productId` | UUID | ID of the product |

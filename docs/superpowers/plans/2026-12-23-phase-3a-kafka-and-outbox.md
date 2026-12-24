@@ -161,7 +161,7 @@ docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-co
 
   Then stop the `kafka` container, register another account (expected: 201), start it again, and see the second event arrive.
 
-- [ ] **Step 13: Commit:** `feat(auth): publish UserRegistered through a transactional outbox`
+- [x] **Step 13: Commit:** `feat(auth): publish UserRegistered through a transactional outbox`
 
 **Review checkpoint:** ask Claude to review before Task 2.
 
@@ -179,20 +179,20 @@ docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-co
 - Consumes: the `outbox/` package from Task 1, copied with the package name changed.
 - Produces: messages on `catalog.events`, key = product ID, type `ProductCreated`, payload `ProductCreated(UUID productId)`.
 
-- [ ] **Step 1: Copy the setup from auth-service:** the three dependencies, the `spring.kafka` block, the Kafka container and `outbox.poll-interval=1h` in the tests, the `outbox` table in the `truncate`, the migration as `V3`, and the `outbox/` package. In `OutboxConfig`, the topic is `catalog.events`.
+- [x] **Step 1: Copy the setup from auth-service:** the three dependencies, the `spring.kafka` block, the Kafka container and `outbox.poll-interval=1h` in the tests, the `outbox` table in the `truncate`, the migration as `V3`, and the `outbox/` package. In `OutboxConfig`, the topic is `catalog.events`.
 
-- [ ] **Step 2: Write `ProductCreatedEventTest`** (failing), with `ProductApi` and `CategoryApi`:
+- [x] **Step 2: Write `ProductCreatedEventTest`** (failing), with `ProductApi` and `CategoryApi`:
   - `creatingProductStoresEvent`: one pending row, topic `catalog.events`, key and `payload.productId` equal to the product ID, `type` `ProductCreated`.
   - `rejectedProductStoresNoEvent`: a product with an unknown category answers 400 and the outbox is empty.
   - `updatingProductStoresNoEvent`: after `update`, `deactivate` and `activate`, there is still only the creation event.
 
-- [ ] **Step 3: Run and see them fail:** `./mvnw -pl services/catalog-service verify`.
+- [x] **Step 3: Run and see them fail:** `./mvnw -pl services/catalog-service verify`.
 
-- [ ] **Step 4: Publish from `ProductService.create`,** after `save`. The method has no `@Transactional` today and needs one: without it, `save` commits on its own, and `Outbox.publish` refuses to run because there is no transaction.
+- [x] **Step 4: Publish from `ProductService.create`,** after `save`. The method has no `@Transactional` today and needs one: without it, `save` commits on its own, and `Outbox.publish` refuses to run because there is no transaction.
 
-- [ ] **Step 5: Run and see them pass.**
+- [x] **Step 5: Run and see them pass.**
 
-- [ ] **Step 6: Compose and docs.** catalog-service gets `KAFKA_BOOTSTRAP_SERVERS` and waits for `kafka`. Claude adds `ProductCreated` to `docs/events.md`.
+- [x] **Step 6: Compose and docs.** catalog-service gets `KAFKA_BOOTSTRAP_SERVERS` and waits for `kafka`. Claude adds `ProductCreated` to `docs/events.md`.
 
 - [ ] **Step 7: Commit:** `feat(catalog): publish ProductCreated through the outbox`
 
