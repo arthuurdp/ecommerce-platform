@@ -25,14 +25,14 @@ Phase 3 is too large for one plan. Each part works on its own, and its plan is w
 
 The design assumes a 16 GB laptop. This one has 7.7 GB, and Docker gets about 3.7 GB of it.
 
-| Stack | Sum of `mem_limit` | Fits in Docker |
+| Stack | Sum of `mem_limit`, plus about 0.5 GB for Kafka | Fits in Docker |
 |---|---|---|
 | Today | 2.3 GB | yes |
 | After 3a (Kafka) | 2.8 GB | yes |
 | After 3b (user-service) | 3.3 GB | barely |
 | After 3c (cart-service) | 3.8 GB | no |
 
-- In this plan: Kafka gets a 256 MB heap and `mem_limit: 512m`. Stop the Compose stack before running tests, because Testcontainers starts its own Kafka and PostgreSQL.
+- Kafka runs with the image's own memory settings; it used about 380 MB when idle on this laptop. Stop the Compose stack before running tests, because Testcontainers starts its own Kafka and PostgreSQL.
 - Before 3c: reduce what each Spring app uses, or start only the services being worked on. That step belongs to the 3b plan. CI has enough memory to run everything.
 
 ## Global Constraints
@@ -124,43 +124,36 @@ Not in this plan: deleting old rows from `outbox` and `processed_events` (phase 
 
 - [x] **Step 9: Run and see the tests pass.**
 
-- [ ] **Step 10: Add Kafka to Compose.** These settings were tried on this laptop on 2026-12-23: healthy in 7 seconds, 345 MB used, messages kept after a restart.
+- [x] **Step 10: Add Kafka to Compose.** This is the Compose example from the official image page (https://hub.docker.com/r/apache/kafka, "Overriding the default broker configuration"), with three changes: the service is called `kafka`, clients are told to use `kafka:9092` instead of `localhost`, and there is a healthcheck.
 
 ```yaml
   kafka:
     image: apache/kafka:4.4.0
-    mem_limit: 512m
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
-      KAFKA_NUM_PARTITIONS: 3
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      KAFKA_LOG_DIRS: /var/lib/kafka/data
-      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
-    volumes:
-      - kafka-data:/var/lib/kafka/data
+      KAFKA_NUM_PARTITIONS: 3
     healthcheck:
       test: ["CMD-SHELL", "nc -z localhost 9092"]
       interval: 5s
-      timeout: 3s
       retries: 20
-      start_period: 20s
 ```
 
-  - Add `kafka-data:` to the `volumes:` list at the end of the file.
+  - There is no volume: messages survive `stop` and `start`, but not `down`.
   - auth-service gets `KAFKA_BOOTSTRAP_SERVERS: kafka:9092`, and `kafka` with `condition: service_healthy` under `depends_on`.
 
-- [ ] **Step 11: Write `docs/events.md`:** the envelope, delivery rules (at least once, ordered per key), and one entry per event with topic, key, payload, producer and consumers. Start with `UserRegistered`; its first consumer arrives in 3b.
+- [x] **Step 11: Write `docs/events.md`** (Claude)**:** the envelope, delivery rules (at least once, ordered per key), and one entry per event with topic, key, payload, producer and consumers. Start with `UserRegistered`; its first consumer arrives in 3b.
 
-- [ ] **Step 12: Check it on the real stack.** Start Compose, register an account, and read the topic:
+- [x] **Step 12: Check it on the real stack.** Start Compose, register an account, and read the topic:
 
 ```bash
 docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic auth.events --from-beginning --timeout-ms 10000
@@ -199,7 +192,7 @@ docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-co
 
 - [ ] **Step 5: Run and see them pass.**
 
-- [ ] **Step 6: Compose and docs.** catalog-service gets `KAFKA_BOOTSTRAP_SERVERS` and waits for `kafka`. Add `ProductCreated` to `docs/events.md`.
+- [ ] **Step 6: Compose and docs.** catalog-service gets `KAFKA_BOOTSTRAP_SERVERS` and waits for `kafka`. Claude adds `ProductCreated` to `docs/events.md`.
 
 - [ ] **Step 7: Commit:** `feat(catalog): publish ProductCreated through the outbox`
 
@@ -248,7 +241,7 @@ docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-co
 
 - [ ] **Step 6: Run and see them pass.**
 
-- [ ] **Step 7: Compose and docs.** inventory-service gets `KAFKA_BOOTSTRAP_SERVERS` and waits for `kafka`. In `docs/events.md`, list inventory-service as the consumer of `ProductCreated`.
+- [ ] **Step 7: Compose and docs.** inventory-service gets `KAFKA_BOOTSTRAP_SERVERS` and waits for `kafka`. In `docs/events.md`, Claude lists inventory-service as the consumer of `ProductCreated`.
 
 - [ ] **Step 8: Commit:** `feat(inventory): create stock from ProductCreated events`
 
@@ -270,7 +263,7 @@ docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-co
 
 - [ ] **Step 2: Run it.** `docker compose -f deploy/compose/compose.yaml up -d --build --wait`, then `./mvnw -pl e2e verify -Pe2e`. Expected: 9 healthy containers and 3 tests passing.
 
-- [ ] **Step 3: Docs.**
+- [ ] **Step 3: Docs** (Claude)**.**
   - `docs/how-to-run.md`: a "Kafka" section with the console consumer command, and a note to stop the Compose stack before running tests on a machine with little memory. In "Inventory", a new product now starts with stock 0 instead of answering 404.
   - `README.md`: the status line says phase 3 is in progress, with Kafka and the outbox done.
 
