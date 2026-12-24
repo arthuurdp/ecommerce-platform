@@ -10,8 +10,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.arthuurdp.ecommerce.catalog.category.Category;
 import com.arthuurdp.ecommerce.catalog.category.CategoryRepository;
+import com.arthuurdp.ecommerce.catalog.outbox.Outbox;
 import com.arthuurdp.ecommerce.catalog.product.dto.CreateProductRequest;
 import com.arthuurdp.ecommerce.catalog.product.dto.UpdateProductRequest;
+import com.arthuurdp.ecommerce.catalog.product.event.ProductCreated;
 import com.arthuurdp.ecommerce.catalog.shared.exceptions.ResourceNotFoundException;
 import com.arthuurdp.ecommerce.catalog.shared.exceptions.UnknownCategoryException;
 
@@ -19,10 +21,12 @@ import com.arthuurdp.ecommerce.catalog.shared.exceptions.UnknownCategoryExceptio
 public class ProductService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final Outbox outbox;
 
-    public ProductService(ProductRepository productRepository, CategoryRepository categoryRepository) {
+    public ProductService(ProductRepository productRepository, CategoryRepository categoryRepository, Outbox outbox) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
+        this.outbox = outbox;
     }
 
     public Page<Product> getAllActive(UUID categoryId, PageRequest pageRequest) {
@@ -40,10 +44,12 @@ public class ProductService {
         return productRepository.findByIdAndActiveTrue(id).orElseThrow(() -> new ResourceNotFoundException("Product", "id", id));
     }
 
+    @Transactional
     public Product create(CreateProductRequest request) {
         Category category = categoryRepository.findByIdAndActiveTrue(request.categoryId()).orElseThrow(() -> new UnknownCategoryException(request.categoryId()));
-        Product product = new Product(category, request.name(), request.description(), request.priceCents());
-        return productRepository.save(product);
+        Product product = productRepository.save(new Product(category, request.name(), request.description(), request.priceCents()));
+        outbox.publish("catalog.events", product.getId().toString(), "ProductCreated", new ProductCreated(product.getId()));
+        return product;
     }
 
     @Transactional
