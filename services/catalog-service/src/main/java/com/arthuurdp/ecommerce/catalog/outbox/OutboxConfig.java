@@ -10,7 +10,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class OutboxConfig {
     @Bean
-    NewTopic authEventsTopic() {
+    NewTopic catalogEventsTopic() {
         return TopicBuilder.name("catalog.events").partitions(3).replicas(1).build();
     }
 }
