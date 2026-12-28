@@ -90,17 +90,17 @@ services/user-service/
   - `CurrentUser`: `static UUID id(Jwt jwt)`, from the `sub` claim
   - `TestTokens`: `static String customer()`, `static String customer(UUID userId)`, `static String admin()`, each returning a full `Authorization` value
 
-- [ ] **Step 1: Create the branch** `feat/user-service` from an updated `main`.
+- [x] **Step 1: Create the branch** `feat/user-service` from an updated `main`.
 
-- [ ] **Step 2: Generate the project** at https://start.spring.io: Maven, Java 21, Jar, group `com.arthuurdp.ecommerce`, artifact `user-service`, package `com.arthuurdp.ecommerce.user`. Any Spring Boot 4 version will do, because the root POM sets the real one. Dependencies: Spring Web, Spring Data JPA, PostgreSQL Driver, Flyway Migration, Validation, Spring Boot Actuator, Prometheus, Eureka Discovery Client, OAuth2 Resource Server, Spring for Apache Kafka, Testcontainers. Copy only `pom.xml` and `src/` to `services/user-service/`, and delete the generated test and `application.properties`.
+- [x] **Step 2: Generate the project** at https://start.spring.io: Maven, Java 21, Jar, group `com.arthuurdp.ecommerce`, artifact `user-service`, package `com.arthuurdp.ecommerce.user`. Any Spring Boot 4 version will do, because the root POM sets the real one. Dependencies: Spring Web, Spring Data JPA, PostgreSQL Driver, Flyway Migration, Validation, Spring Boot Actuator, Prometheus, Eureka Discovery Client, OAuth2 Resource Server, Spring for Apache Kafka, Testcontainers. Copy only `pom.xml` and `src/` to `services/user-service/`, and delete the generated test and `application.properties`.
 
-- [ ] **Step 3: Attach it to the monorepo.** Same `<parent>` and dependency list as inventory-service. Description: `Customer profiles and shipping addresses`. Add `<module>services/user-service</module>` to the root POM, before `e2e`.
+- [x] **Step 3: Attach it to the monorepo.** Same `<parent>` and dependency list as inventory-service. Description: `Customer profiles and shipping addresses`. Add `<module>services/user-service</module>` to the root POM, before `e2e`.
 
-- [ ] **Step 4: Copy the configuration.** inventory-service's `application.yaml` with: name `user-service`, port 8082, datasource `${USER_DB_URL:jdbc:postgresql://localhost:5436/users}`, `${USER_DB_USER:users}`, `${USER_DB_PASSWORD:users}`, and consumer `group-id: user-service`.
+- [x] **Step 4: Copy the configuration.** inventory-service's `application.yaml` with: name `user-service`, port 8082, datasource `${USER_DB_URL:jdbc:postgresql://localhost:5436/users}`, `${USER_DB_USER:users}`, `${USER_DB_PASSWORD:users}`, and consumer `group-id: user-service`.
 
-- [ ] **Step 5: Copy the test support** with the new package. `AbstractIntegrationTest` goes without `cleanDatabase` for now, because there are no tables. In `TestTokens`, add `customer(UUID userId)`, which puts that ID in the `sub` claim. Copy `shared/BaseEntity`.
+- [x] **Step 5: Copy the test support** with the new package. `AbstractIntegrationTest` goes without `cleanDatabase` for now, because there are no tables. In `TestTokens`, add `customer(UUID userId)`, which puts that ID in the `sub` claim. Copy `shared/BaseEntity`.
 
-- [ ] **Step 6: Write the failing tests.** `ActuatorTest`: the same two tests as inventory-service. `SecurityTest`:
+- [x] **Step 6: Write the failing tests.** `ActuatorTest`: the same two tests as inventory-service. `SecurityTest`:
 
 ```java
 @Test
@@ -112,11 +112,11 @@ void everyEndpointRequiresToken() throws Exception {
 }
 ```
 
-- [ ] **Step 7: Run and see them fail:** `./mvnw -pl services/user-service verify`, with the Compose stack stopped.
+- [x] **Step 7: Run and see them fail:** `./mvnw -pl services/user-service verify`, with the Compose stack stopped.
 
-- [ ] **Step 8: Write `SecurityConfig` and `CurrentUser`.** Two differences from inventory-service: the public chain matches only the actuator paths and `/error`, and the protected chain uses `anyRequest().authenticated()` instead of a role.
+- [x] **Step 8: Write `SecurityConfig` and `CurrentUser`.** Two differences from inventory-service: the public chain matches only the actuator paths and `/error`, and the protected chain uses `anyRequest().authenticated()` instead of a role.
 
-- [ ] **Step 9: Run and see them pass**, then commit: `feat(user): scaffold user-service with token security`
+- [x] **Step 9: Run and see them pass**, then commit: `feat(user): scaffold user-service with token security`
 
 **Review checkpoint:** ask Claude to review before Task 2.
 
@@ -138,23 +138,23 @@ void everyEndpointRequiresToken() throws Exception {
   - `UserRegisteredHandler`: `void handle(UUID eventId, UserRegistered event)`, `@Transactional`
   - `UserRegistered(UUID userId)`. The message also has `email`, which this service ignores.
 
-- [ ] **Step 1: Write the migrations.**
+- [x] **Step 1: Write the migrations.**
   - `profiles`: `user_id uuid` primary key, `full_name varchar(120)` and `phone varchar(16)` both nullable, `created_at` and `updated_at timestamptz not null default now()`.
   - `processed_events`: the same as in inventory-service.
   - Add `cleanDatabase` to `AbstractIntegrationTest`: `truncate table processed_events, profiles`.
 
-- [ ] **Step 2: Write `AuthEventListenerTest`** (failing), modelled on `CatalogEventListenerTest`:
+- [x] **Step 2: Write `AuthEventListenerTest`** (failing), modelled on `CatalogEventListenerTest`:
   - `userRegisteredCreatesEmptyProfile`: after the event, the profile exists with null `fullName` and `phone`. The message includes `email`, as the real one does.
   - `repeatedEventIsAppliedOnce`: `handle` twice with the same `eventId`; the profile is deleted between the calls and is not created again.
   - `eventDoesNotOverwriteProfile`: the profile has a name and a phone (set with `JdbcTemplate`, because `PUT` does not exist yet), then an event with a **new** `eventId` arrives for the same user; both values stay.
   - `unknownEventTypeIsIgnored`: an `EmailChanged` event creates nothing, and the `UserRegistered` after it is processed.
   - `malformedMessageGoesToDeadLetterTopic`: `not json` appears on `auth.events.DLT`, and the valid event behind it is processed.
 
-- [ ] **Step 3: Implement the consumer.** Copy `event/` from inventory-service, with the topics `auth.events` (3 partitions) and `auth.events.DLT` (1 partition) in `KafkaConsumerConfig`. `ProfileRepository.insertIfMissing(UUID userId)` is a native insert with `on conflict do nothing`. `Profile` uses the user ID as its `@Id`, with no generator.
+- [x] **Step 3: Implement the consumer.** Copy `event/` from inventory-service, with the topics `auth.events` (3 partitions) and `auth.events.DLT` (1 partition) in `KafkaConsumerConfig`. `ProfileRepository.insertIfMissing(UUID userId)` is a native insert with `on conflict do nothing`. `Profile` uses the user ID as its `@Id`, with no generator.
 
-- [ ] **Step 4: Run and see `AuthEventListenerTest` pass.**
+- [x] **Step 4: Run and see `AuthEventListenerTest` pass.**
 
-- [ ] **Step 5: Write `ProfileTest`** (failing), with `ProfileApi(MockMvc)` offering `get(UUID userId)` and `update(UUID userId, String json)`. Tests create the profile with `profileService.createIfMissing`.
+- [x] **Step 5: Write `ProfileTest`** (failing), with `ProfileApi(MockMvc)` offering `get(UUID userId)` and `update(UUID userId, String json)`. Tests create the profile with `profileService.createIfMissing`.
   - `readsOwnProfile`: 200 with `userId` equal to the token's `sub`, and null `fullName` and `phone`.
   - `missingProfileIs404`: `GET` and `PUT` answer 404 with title `Profile not found`.
   - `updatesProfile`: `{"fullName": " Alice Smith ", "phone": "+5511987654321"}` answers 200 with `Alice Smith`, and a later `GET` returns the same.
@@ -162,11 +162,11 @@ void everyEndpointRequiresToken() throws Exception {
   - `rejectsInvalidProfile`: 400 for a missing name, `"   "`, a name of 121 characters, a name with a control character, and the phones `abc`, `11987654321`, `+0123456789` and `+1234567890123456`.
   - `updateChangesOnlyOwnProfile`: Bob's update leaves Alice's profile as it was.
 
-- [ ] **Step 6: Implement `GET` and `PUT /v1/users/me`.** The controller receives `@AuthenticationPrincipal Jwt jwt` and passes `CurrentUser.id(jwt)` to the service. Request rules:
+- [x] **Step 6: Implement `GET` and `PUT /v1/users/me`.** The controller receives `@AuthenticationPrincipal Jwt jwt` and passes `CurrentUser.id(jwt)` to the service. Request rules:
   - `fullName`: `@NotBlank`, `@Size(max = 120)`, `@Pattern(regexp = "\\P{Cntrl}*")`, trimmed in the compact constructor
   - `phone`: `@Pattern(regexp = "\\+[1-9]\\d{6,14}")`
 
-- [ ] **Step 7: Run and see them pass**, then commit: `feat(user): create profiles from UserRegistered and let customers edit them`
+- [x] **Step 7: Run and see them pass**, then commit: `feat(user): create profiles from UserRegistered and let customers edit them`
 
 **Review checkpoint:** ask Claude to review before Task 3.
 
