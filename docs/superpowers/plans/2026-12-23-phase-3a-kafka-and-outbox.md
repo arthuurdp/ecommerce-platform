@@ -267,6 +267,6 @@ docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-co
   - `docs/how-to-run.md`: a "Kafka" section with the console consumer command, and a note to stop the Compose stack before running tests on a machine with little memory. In "Inventory", a new product now starts with stock 0 instead of answering 404.
   - `README.md`: the status line says phase 3 is in progress, with Kafka and the outbox done.
 
-- [ ] **Step 4: Run `./mvnw verify`** with the Compose stack stopped, then commit: `test(e2e): check that a new product gets stock through Kafka`
+- [x] **Step 4: Run `./mvnw verify`** with the Compose stack stopped, then commit: `test(e2e): check that a new product gets stock through Kafka`
 
 **Done when:** creating a product through the gateway creates its stock row without any REST call between the services, registering works while Kafka is stopped and the event arrives later, a repeated event changes nothing, and CI is green. Next: the 3b plan, user-service.
