@@ -206,9 +206,9 @@ void everyEndpointRequiresToken() throws Exception {
 
 Text fields are trimmed and reject control characters, as in `UpdateProfileRequest`.
 
-- [ ] **Step 1: Write `V3__create_addresses.sql`.** `id uuid` primary key; `user_id uuid not null references profiles (user_id)`; one column per field with the sizes above, and `not null` on the required ones; the two timestamps; and `create index ix_addresses_user_id on addresses (user_id)`. Add `addresses` to the `truncate`.
+- [x] **Step 1: Write `V3__create_addresses.sql`.** `id uuid` primary key; `user_id uuid not null references profiles (user_id)`; one column per field with the sizes above, and `not null` on the required ones; the two timestamps; and `create index ix_addresses_user_id on addresses (user_id)`. Add `addresses` to the `truncate`.
 
-- [ ] **Step 2: Write `AddressTest`** (failing):
+- [x] **Step 2: Write `AddressTest`** (failing):
   - `addsAddress`: 201, the `Location` header ends with the returned `id`, and `GET` on it answers 200 with the same fields.
   - `listsOwnAddressesOldestFirst`: Alice has two addresses and Bob has one; Alice's list has her two, in creation order.
   - `updatesAddress`: every field changes, and leaving out `line2` clears it.
@@ -217,11 +217,11 @@ Text fields are trimmed and reject control characters, as in `UpdateProfileReque
   - `creatingWithoutProfileIs404`: title `Profile not found`.
   - `rejectsInvalidAddress`: 400 for each required field missing, `line1` of 201 characters, and the countries `br`, `BRA` and `B1`.
 
-- [ ] **Step 3: Run and see them fail.**
+- [x] **Step 3: Run and see them fail.**
 
-- [ ] **Step 4: Implement `address/`.** `Address` has a lazy `@ManyToOne` to `Profile`, like `Product` to `Category`: both live in this service's database. Always look an address up by its ID **and** the user ID, in one query. Loading by ID alone and comparing the owner afterwards is easy to forget in one endpoint.
+- [x] **Step 4: Implement `address/`.** `Address` has a lazy `@ManyToOne` to `Profile`, like `Product` to `Category`: both live in this service's database. Always look an address up by its ID **and** the user ID, in one query. Loading by ID alone and comparing the owner afterwards is easy to forget in one endpoint.
 
-- [ ] **Step 5: Run and see them pass**, then commit: `feat(user): add shipping addresses`
+- [x] **Step 5: Run and see them pass**, then commit: `feat(user): add shipping addresses`
 
 **Review checkpoint:** ask Claude to review before Task 4.
 
