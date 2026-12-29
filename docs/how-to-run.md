@@ -15,7 +15,7 @@ bash scripts/generate-dev-keys.sh
 cp deploy/compose/.env.example deploy/compose/.env
 ```
 
-- `generate-dev-keys.sh` creates the JWT signing key pair in `secrets/`, which git ignores. It refuses to overwrite existing keys.
+- `generate-dev-keys.sh` creates the JWT signing key pair in `secrets/`, which git ignores, and makes it readable by the containers. It never overwrites existing keys: run it again and it only fixes their permissions.
 - Edit `deploy/compose/.env` if you want other passwords. That file is git-ignored too.
 
 Start everything:
@@ -165,5 +165,4 @@ Add `-v` to also delete the database volumes.
   docker compose -f deploy/compose/compose.yaml exec auth-db psql -U auth -d auth -c "update outbox set sent_at = null where topic = 'auth.events'"
   ```
   The missing profiles appear a few seconds later. This is safe to repeat: existing profiles do not change.
-- **`Cannot read JWT private key`:** run `bash scripts/generate-dev-keys.sh`.
-  On Linux, if the file exists but the container still cannot read it, run `chmod 644 secrets/jwt-private.pem`: OpenSSL creates it readable only by you, and the container runs as another user. Do this only for local development keys.
+- **`Cannot read JWT private key`, or auth-service exits with code 1 on Linux:** run `bash scripts/generate-dev-keys.sh`. It creates the keys if they are missing, and otherwise makes the existing ones readable: OpenSSL creates the private key readable only by you, and the container runs as another user. Windows does not have this problem.
