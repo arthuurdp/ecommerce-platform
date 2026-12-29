@@ -237,20 +237,20 @@ Text fields are trimmed and reject control characters, as in `UpdateProfileReque
 - Consumes: the service from Tasks 1 to 3, and `Gateway` in `e2e`.
 - Produces: `/api/v1/users/**` on the gateway.
 
-- [ ] **Step 1: Gateway test** (failing), `profileRequiresToken` in `GatewaySecurityTest`: `GET /api/v1/users/me` answers 401 without a token, and 503 with `mockJwt()`. The 503 proves that the route exists.
+- [x] **Step 1: Gateway test** (failing), `profileRequiresToken` in `GatewaySecurityTest`: `GET /api/v1/users/me` answers 401 without a token, and 503 with `mockJwt()`. The 503 proves that the route exists.
 
-- [ ] **Step 2: Gateway.** A route `user-service`: `lb://user-service`, `Path=/api/v1/users/**`, filters `- StripPrefix=1`. `SecurityConfig` does not change: every path that is not listed as public already needs a token. Run `./mvnw -pl platform/api-gateway verify`.
+- [x] **Step 2: Gateway.** A route `user-service`: `lb://user-service`, `Path=/api/v1/users/**`, filters `- StripPrefix=1`. `SecurityConfig` does not change: every path that is not listed as public already needs a token. Run `./mvnw -pl platform/api-gateway verify`.
 
-- [ ] **Step 3: Compose.** Copy `inventory-db` and `inventory-service` as `user-db` and `user-service`: database and user `users`, `USER_DB_URL`, `USER_DB_USER`, `USER_DB_PASSWORD` (with `:?` on the database), volume `user-db-data`, healthcheck on port 8082. The gateway also depends on `user-service` being healthy. Add `USER_DB_PASSWORD=change-me` to `.env.example` and to your own `.env`.
+- [x] **Step 3: Compose.** Copy `inventory-db` and `inventory-service` as `user-db` and `user-service`: database and user `users`, `USER_DB_URL`, `USER_DB_USER`, `USER_DB_PASSWORD` (with `:?` on the database), volume `user-db-data`, healthcheck on port 8082. The gateway also depends on `user-service` being healthy. Add `USER_DB_PASSWORD=change-me` to `.env.example` and to your own `.env`.
 
-- [ ] **Step 4: End-to-end.**
+- [x] **Step 4: End-to-end.**
   - In `AuthFlowE2ETest.servicesAreRegisteredInEureka`, also expect `USER-SERVICE`.
   - `UserFlowE2ETest.registeringCreatesProfile`: register and log in; wait up to 120 seconds for `GET /api/v1/users/me` to answer 200; update the name; add an address; a second customer gets 404 for that address.
   - Run `docker compose -f deploy/compose/compose.yaml up -d --build --wait`, then `./mvnw -pl e2e verify -Pe2e`. Expected: 11 healthy containers and 4 tests passing.
 
-- [ ] **Step 5: CI.** Add `user-service` / `services/user-service` to the `images` matrix in `ci.yml`.
+- [x] **Step 5: CI.** Add `user-service` / `services/user-service` to the `images` matrix in `ci.yml`.
 
-- [ ] **Step 6: Docs** (Claude)**.**
+- [x] **Step 6: Docs** (Claude)**.**
   - `docs/events.md`: user-service consumes `UserRegistered`, and what it does with it.
   - `docs/how-to-run.md`: a "Profile and addresses" section, and a troubleshooting entry for an account without a profile, with the command that sends the events again:
 

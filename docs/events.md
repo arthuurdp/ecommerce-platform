@@ -45,12 +45,14 @@ A consumer retries a failed message 3 times, one second apart. If it still fails
 
 | Event | Topic | Key | Producer | Consumers |
 |---|---|---|---|---|
-| [`UserRegistered`](#userregistered) | `auth.events` | account ID | auth-service | none yet (user-service in phase 3b) |
+| [`UserRegistered`](#userregistered) | `auth.events` | account ID | auth-service | user-service |
 | [`ProductCreated`](#productcreated) | `catalog.events` | product ID | catalog-service | inventory-service |
 
 ### `UserRegistered`
 
 An account was created. This includes the admin account that auth-service creates at startup.
+
+user-service creates an empty profile for the account, unless it already has one. It ignores `email`: auth-service stays the only owner of the email.
 
 | Field | Type | Meaning |
 |---|---|---|
