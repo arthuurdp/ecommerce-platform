@@ -260,15 +260,17 @@ docker compose -f deploy/compose/compose.yaml exec auth-db psql -U auth -d auth 
 
   - `README.md`: user-service in the status line.
 
-- [ ] **Step 7: Try the replay.** Your accounts from before this plan may have no profile. Run the command above and check that the admin's `GET /api/v1/users/me` answers 200, and that a profile you had already filled in did not change.
+- [x] **Step 7: Try the replay.** Your accounts from before this plan may have no profile. Run the command above and check that the admin's `GET /api/v1/users/me` answers 200, and that a profile you had already filled in did not change.
 
-- [ ] **Step 8: Commit:** `feat(user): expose profiles through the gateway and Compose`
+- [x] **Step 8: Commit:** `feat(user): expose profiles through the gateway and Compose`
 
 **Review checkpoint:** ask Claude to review before Task 5.
 
 ---
 
 ### Task 5: Make room in memory
+
+**Skipped on 2026-12-29.** The owner decided to keep `MaxRAMPercentage=75` and continue on another computer. The numbers below stay here in case memory becomes a problem.
 
 **Built by:** the owner and Claude together. Claude measures and explains; the owner edits.
 
@@ -294,11 +296,25 @@ The services are also close to their own limit. `-XX:MaxRAMPercentage=75` lets t
 **Files:**
 - Modify: `docker/spring-app.Dockerfile`; `deploy/compose/compose.yaml` only if Step 4 is needed
 
-- [ ] **Step 1: Measure before changing anything.** With the stack up, run the end-to-end tests twice, then:
+- [x] **Step 1: Measure before changing anything.** With the stack up, run the end-to-end tests twice, then:
 
 ```powershell
 docker stats --no-stream --format "table {{.Name}}\t{{.MemUsage}}"
 ```
+
+Measured on 2026-12-29 with user-service running, after two end-to-end runs. No container had restarted:
+
+| Container | Before |
+|---|---|
+| auth-service | 377 MB |
+| catalog-service | 371 MB |
+| inventory-service | 373 MB |
+| user-service | 373 MB |
+| discovery-server | 275 MB |
+| api-gateway | 272 MB |
+| kafka | 501 MB |
+| four databases | 173 MB |
+| **Total** | **2.65 GB** |
 
 - [ ] **Step 2: Lower the heap** in the Dockerfile's `JAVA_TOOL_OPTIONS`, from `MaxRAMPercentage=75` to `MaxRAMPercentage=40` (about 154 MB), keeping `ExitOnOutOfMemoryError`. This is a starting value that has not been tried yet.
 
@@ -312,4 +328,4 @@ docker stats --no-stream --format "table {{.Name}}\t{{.MemUsage}}"
 
 **Review checkpoint:** ask Claude for the final review, then open the pull request.
 
-**Done when:** registering through the gateway creates a profile without any REST call between the services, customers edit only their own profile and addresses, a replayed event changes nothing, every Spring container meets the memory target, and CI is green. Next: the 3c plan, cart-service.
+**Done when:** registering through the gateway creates a profile without any REST call between the services, customers edit only their own profile and addresses, a replayed event changes nothing, and CI is green. Next: the 3c plan, cart-service.
