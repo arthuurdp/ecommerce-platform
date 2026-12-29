@@ -35,7 +35,7 @@ class CatalogFlowE2ETest {
         assertThat(adminEmail).as("ADMIN_EMAIL in " + ENV_FILE).isNotBlank();
         assertThat(adminPassword).as("ADMIN_PASSWORD in " + ENV_FILE).isNotBlank();
 
-        String adminToken = login(adminEmail, adminPassword);
+        String adminToken = Accounts.login(adminEmail, adminPassword);
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         String categoryName = "E2E Category " + suffix;
         String productName = "E2E Product " + suffix;
@@ -60,7 +60,7 @@ class CatalogFlowE2ETest {
         given().auth().oauth2(adminToken).contentType(ContentType.JSON).body(stockJson(10)).put(GATEWAY + "/api/v1/inventory/" + productId).then().statusCode(200);
         assertThat(availableStock(productId)).isEqualTo(10);
 
-        String customerToken = registerAndLoginCustomer();
+        String customerToken = Accounts.registerAndLoginCustomer();
         given().auth().oauth2(customerToken).contentType(ContentType.JSON).body(productJson(categoryId, "Customer product " + suffix)).post(GATEWAY + "/api/v1/products").then().statusCode(403);
         given().auth().oauth2(customerToken).contentType(ContentType.JSON).body(stockJson(99)).put(GATEWAY + "/api/v1/inventory/" + productId).then().statusCode(403);
         assertThat(availableStock(productId)).isEqualTo(10);
@@ -77,23 +77,6 @@ class CatalogFlowE2ETest {
             env.load(reader);
         }
         return env;
-    }
-
-    private static String registerAndLoginCustomer() {
-        String email = "e2e-" + UUID.randomUUID() + "@shop.test";
-        String password = "e2e-password-1";
-        given().contentType(ContentType.JSON).body(credentials(email, password)).post(GATEWAY + "/api/v1/auth/register").then().statusCode(201);
-        return login(email, password);
-    }
-
-    private static String login(String email, String password) {
-        return given().contentType(ContentType.JSON).body(credentials(email, password)).post(GATEWAY + "/api/v1/auth/login").then().statusCode(200).extract().path("accessToken");
-    }
-
-    private static String credentials(String email, String password) {
-        return """
-                {"email": "%s", "password": "%s"}
-                """.formatted(email, password);
     }
 
     private static String stockJson(int available) {

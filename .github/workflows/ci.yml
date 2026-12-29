@@ -85,6 +85,8 @@ jobs:
             module: services/catalog-service
           - name: inventory-service
             module: services/inventory-service
+          - name: user-service
+            module: services/user-service
     steps:
       - uses: actions/checkout@v7
 

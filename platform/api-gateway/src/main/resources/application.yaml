@@ -29,6 +29,12 @@ spring:
                 - Path=/api/v1/inventory/**
               filters:
                 - StripPrefix=1
+            - id: user-service
+              uri: lb://user-service
+              predicates:
+                - Path=/api/v1/users/**
+              filters:
+                - StripPrefix=1
 
 server:
   port: 8080
