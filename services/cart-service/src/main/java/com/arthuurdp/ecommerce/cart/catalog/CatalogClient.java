@@ -12,7 +12,7 @@ import com.arthuurdp.ecommerce.cart.shared.exceptions.CatalogUnavailableExceptio
 
 @Component
 public class CatalogClient {
-    private RestClient restClient;
+    private final RestClient restClient;
 
     public CatalogClient(RestClient.Builder builder, @Value("${catalog.base-url}") String baseUrl) {
         this.restClient = builder.clone().baseUrl(baseUrl).build();
@@ -21,10 +21,10 @@ public class CatalogClient {
     public boolean productExists(UUID productId) {
         try {
             restClient.get().uri("/v1/products/{id}", productId).retrieve().toBodilessEntity();
-        } catch (HttpClientErrorException e) {
+        } catch (HttpClientErrorException.NotFound e) {
             return false;
         } catch (RestClientException | IllegalStateException e) {
-            throw new CatalogUnavailableException();
+            throw new CatalogUnavailableException(e);
         }
         return true;
     }

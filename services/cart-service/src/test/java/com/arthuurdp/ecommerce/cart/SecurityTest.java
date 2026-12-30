@@ -21,5 +21,4 @@ public class SecurityTest extends AbstractIntegrationTest {
         mvc.perform(get("/v1/anything").header(AUTHORIZATION, TestTokens.customer())).andExpect(status().isNotFound());
         mvc.perform(get("/v1/anything").header(AUTHORIZATION, TestTokens.admin())).andExpect(status().isNotFound());
     }
-
 }

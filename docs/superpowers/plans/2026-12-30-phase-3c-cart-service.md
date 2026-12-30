@@ -57,11 +57,11 @@ services/cart-service/
     CartServiceApplication.java
     security/  SecurityConfig, CurrentUser
     shared/    BaseEntity
-      exceptions/ ResourceNotFoundException
-    catalog/   RestClientConfig, CatalogClient, CatalogUnavailableException
-    item/      CartItem, CartItemRepository, CartService, CartController, CartMapper,
-               UnknownProductException, CartLimitException
-      dto/        AddItemRequest, UpdateItemRequest, CartResponse, CartItemResponse
+      exceptions/ ResourceNotFoundException, CatalogUnavailableException,
+                  UnknownProductException, CartLimitException
+    catalog/   RestClientConfig, CatalogClient
+    item/      CartItem, CartItemRepository, CartItemService, CartItemController, CartItemMapper
+      dto/        AddCartItemRequest, UpdateCartItemRequest, CartResponse, CartItemResponse
     web/GlobalExceptionHandler.java
   src/main/resources/application.yaml
   src/main/resources/db/migration/  V1__create_cart_items.sql
@@ -121,7 +121,7 @@ services/cart-service/
   - `CatalogUnavailableException(Throwable cause)`, a `RuntimeException`
   - `CatalogStub` (tests): `addProduct(UUID id)`, `failWith(int status)`, `delayBy(Duration delay)`, `requestCount()`, `reset()`
 
-- [ ] **Step 1: Configure the address and the timeouts** in `application.yaml`:
+- [x] **Step 1: Configure the address and the timeouts** in `application.yaml`:
 
 ```yaml
 spring:
@@ -136,7 +136,7 @@ catalog:
 
 `catalog-service` is not a host here. It is the name that catalog-service registers in Eureka.
 
-- [ ] **Step 2: Write `RestClientConfig`:**
+- [x] **Step 2: Write `RestClientConfig`:**
 
 ```java
 @Bean
@@ -148,29 +148,30 @@ RestClient.Builder loadBalancedRestClientBuilder(RestClientBuilderConfigurer con
 
 `@LoadBalanced` replaces the service name with the address of a running instance. The `configurer` applies the timeouts from `application.yaml`; without it the client waits much longer. Checked on 2026-12-30 with these versions, also against a real Eureka.
 
-- [ ] **Step 3: Write `CatalogStub`** (Claude, when asked): a small HTTP server from the JDK that plays the part of catalog-service. `AbstractIntegrationTest` starts one for the whole test run, resets it before each test, and registers its address in a `@DynamicPropertySource`, so the tests go through the real load balancer without Eureka:
+- [x] **Step 3: Write `CatalogStub`** (Claude, when asked): a small HTTP server from the JDK that plays the part of catalog-service. `AbstractIntegrationTest` starts one for the whole test run, resets it before each test, and registers its address in a `@DynamicPropertySource`, so the tests go through the real load balancer without Eureka:
 
 ```java
 registry.add("spring.cloud.discovery.client.simple.instances.catalog-service[0].uri", CATALOG::url);
 ```
 
-- [ ] **Step 4: Write `CatalogClientTest`** (failing):
+- [x] **Step 4: Write `CatalogClientTest`** (failing):
   - `activeProductExists`: true for a product in the stub.
   - `missingProductDoesNotExist`: false when the stub answers 404.
   - `errorFromCatalogIsUnavailable`: a 500 throws `CatalogUnavailableException`.
+  - `refusedRequestIsUnavailable`: a 429 throws it too. Only a 404 means that the product does not exist.
   - `slowCatalogIsUnavailable`: with a delay of 5 seconds, the exception arrives in less than 4.
   - `unknownServiceIsUnavailable`: `new CatalogClient(builder, "http://unknown-service")` throws `CatalogUnavailableException`.
 
-- [ ] **Step 5: Run and see them fail.**
+- [x] **Step 5: Run and see them fail.**
 
-- [ ] **Step 6: Implement `CatalogClient`.**
+- [x] **Step 6: Implement `CatalogClient`.**
   - Build the client from `builder.clone().baseUrl(baseUrl)`, because the builder is shared and `baseUrl` changes it.
   - Call `GET /v1/products/{id}` and ignore the body with `toBodilessEntity()`.
   - `HttpClientErrorException.NotFound` means `false`. Any other `RestClientException`, and `IllegalStateException`, become `CatalogUnavailableException`.
 
-- [ ] **Step 7: Handle the exception** in `GlobalExceptionHandler`: 503, title `Catalog unavailable`, detail `The product could not be checked. Try again in a moment.` The internal error is not shown to the client.
+- [x] **Step 7: Handle the exception** in `GlobalExceptionHandler`: 503, title `Catalog unavailable`, detail `The product could not be checked. Try again in a moment.` The internal error is not shown to the client.
 
-- [ ] **Step 8: Run and see them pass**, then commit: `feat(cart): check products through catalog-service`
+- [x] **Step 8: Run and see them pass**, then commit: `feat(cart): check products through catalog-service`
 
 **Review checkpoint:** ask Claude to review before Task 3.
 
@@ -185,10 +186,10 @@ registry.add("spring.cloud.discovery.client.simple.instances.catalog-service[0].
 **Interfaces:**
 - Consumes: `CatalogClient.productExists(UUID)`, `CurrentUser.id(Jwt)`.
 - Produces (3d reads the cart through this API):
-  - `AddItemRequest(UUID productId, Integer quantity)`, `UpdateItemRequest(Integer quantity)`
+  - `AddCartItemRequest(UUID productId, Integer quantity)`, `UpdateCartItemRequest(Integer quantity)`
   - `CartResponse(List<CartItemResponse> items)`, `CartItemResponse(UUID productId, int quantity)`
   - `CartItemRepository`: `List<CartItem> findByUserIdOrderByCreatedAtAscIdAsc(UUID userId)`, `Optional<CartItem> findByUserIdAndProductId(UUID userId, UUID productId)`, `boolean existsByUserIdAndProductId(UUID userId, UUID productId)`, `long countByUserId(UUID userId)`, `void deleteByUserId(UUID userId)`, `int add(UUID userId, UUID productId, int quantity)`
-  - `CartService`: `List<CartItem> getItems(UUID userId)`, `void addItem(UUID userId, AddItemRequest request)`, `void updateItem(UUID userId, UUID productId, UpdateItemRequest request)`, `void removeItem(UUID userId, UUID productId)`, `void clear(UUID userId)`
+  - `CartItemService`: `List<CartItem> getAll(UUID userId)`, `void addItem(UUID userId, AddCartItemRequest request)`, `void updateItem(UUID userId, UUID productId, UpdateCartItemRequest request)`, `void removeItem(UUID userId, UUID productId)`, `void clear(UUID userId)`
 
 | Endpoint | Success | Errors |
 |---|---|---|
@@ -207,9 +208,9 @@ registry.add("spring.cloud.discovery.client.simple.instances.catalog-service[0].
 
 `productId` is `@NotNull`. `quantity` is `@NotNull @Min(1) @Max(99)`.
 
-- [ ] **Step 1: Write `V1__create_cart_items.sql`.** `id uuid` primary key; `user_id uuid not null`; `product_id uuid not null`; `quantity integer not null check (quantity between 1 and 99)`; the two timestamps, as in the other services; `unique (user_id, product_id)`. There are no foreign keys: users and products live in other databases. The `unique` also creates the index that the queries by `user_id` need. Add `cleanDatabase` with `truncate table cart_items`.
+- [x] **Step 1: Write `V1__create_cart_items.sql`.** `id uuid` primary key; `user_id uuid not null`; `product_id uuid not null`; `quantity integer not null check (quantity between 1 and 99)`; the two timestamps, as in the other services; `unique (user_id, product_id)`. There are no foreign keys: users and products live in other databases. The `unique` also creates the index that the queries by `user_id` need. Add `cleanDatabase` with `truncate table cart_items`.
 
-- [ ] **Step 2: Write `CartTest`** (failing), with `CartApi(MockMvc)`:
+- [x] **Step 2: Write `CartTest`** (failing), with `CartApi(MockMvc)`:
   - `newCustomerHasEmptyCart`: 200 with an empty `items`.
   - `addsProduct`: the answer and a later `GET` have the product and its quantity.
   - `addingAgainIncreasesQuantity`: 2 and then 3 give one item with 5.
@@ -224,9 +225,9 @@ registry.add("spring.cloud.discovery.client.simple.instances.catalog-service[0].
   - `cartsAreSeparate`: Alice and Bob have the same product; Bob updates, removes and clears, and Alice's cart does not change.
   - `simultaneousAddsAllCount`: 10 parallel requests adding 1 unit give one item with 10.
 
-- [ ] **Step 3: Run and see them fail.**
+- [x] **Step 3: Run and see them fail.**
 
-- [ ] **Step 4: Write `CartItem` and `CartItemRepository`.** `CartItem` extends `BaseEntity`, and its `userId` and `productId` are plain UUID columns, not relationships. `add` is a native query that adds or increases in one statement, so two requests at the same time cannot lose a unit:
+- [x] **Step 4: Write `CartItem` and `CartItemRepository`.** `CartItem` extends `BaseEntity`, and its `userId` and `productId` are plain UUID columns, not relationships. `add` is a native query that adds or increases in one statement, so two requests at the same time cannot lose a unit:
 
 ```java
 @Transactional
@@ -241,11 +242,11 @@ int add(@Param("userId") UUID userId, @Param("productId") UUID productId, @Param
 
 It returns 0 when the `where` stops the update, which means the limit was reached. It is the same idea as `reserve` in inventory-service. `uuidv7()` comes with PostgreSQL 18.
 
-- [ ] **Step 5: Implement `CartService`.** In `addItem`, in this order: ask the catalog; if the product is not in the cart, check that there are fewer than 50; call `add` and check the result. **`addItem` has no `@Transactional`:** inside a transaction it would hold a database connection while it waits for the catalog, and a slow catalog would use up all the connections. That is why `add` has its own. `updateItem`, `removeItem` and `clear` are `@Transactional`.
+- [x] **Step 5: Implement `CartItemService`.** In `addItem`, in this order: ask the catalog; if the product is not in the cart, check that there are fewer than 50; call `add` and check the result. **`addItem` has no `@Transactional`:** inside a transaction it would hold a database connection while it waits for the catalog, and a slow catalog would use up all the connections. That is why `add` has its own. `updateItem`, `removeItem` and `clear` are `@Transactional`.
 
-- [ ] **Step 6: Implement the DTOs, `CartMapper`, `CartController` and the exceptions.** After `POST` and `PATCH`, the controller calls `getItems` and returns the whole cart. `CartLimitException` carries its title, because it has two.
+- [x] **Step 6: Implement the DTOs, `CartItemMapper`, `CartItemController` and the exceptions.** After `POST` and `PATCH`, the controller calls `getAll` and returns the whole cart. `CartLimitException` carries its title, because it has two.
 
-- [ ] **Step 7: Run and see them pass** (21 tests in the service), then commit: `feat(cart): add the shopping cart`
+- [x] **Step 7: Run and see them pass** (22 tests in the service), then commit: `feat(cart): add the shopping cart`
 
 **Review checkpoint:** ask Claude to review before Task 4.
 

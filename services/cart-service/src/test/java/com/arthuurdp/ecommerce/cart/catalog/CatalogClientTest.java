@@ -43,6 +43,13 @@ class CatalogClientTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void refusedRequestIsUnavailable() {
+        CATALOG.failWith(429);
+
+        assertThatThrownBy(() -> catalogClient.productExists(UUID.randomUUID())).isInstanceOf(CatalogUnavailableException.class);
+    }
+
+    @Test
     void slowCatalogIsUnavailable() {
         UUID productId = UUID.randomUUID();
         CATALOG.addProduct(productId);
