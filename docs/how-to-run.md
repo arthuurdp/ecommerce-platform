@@ -2,9 +2,10 @@
 
 ## Prerequisites
 
-- Docker Desktop (running)
+- Docker, running: Docker Desktop on Windows, or Docker Engine with the Compose plugin on Linux
 - JDK 21 (only to run tests or apps outside Docker)
 - Git Bash on Windows (for the scripts in `scripts/`)
+- On Linux, access to Docker without `sudo` (only to run `./mvnw verify`, which starts its own containers)
 
 ## Start the platform with Docker Compose
 
@@ -16,7 +17,7 @@ cp deploy/compose/.env.example deploy/compose/.env
 ```
 
 - `generate-dev-keys.sh` creates the JWT signing key pair in `secrets/`, which git ignores, and makes it readable by the containers. It never overwrites existing keys: run it again and it only fixes their permissions.
-- Edit `deploy/compose/.env` if you want other passwords. That file is git-ignored too.
+- Edit `deploy/compose/.env` if you want other passwords, before the first start: changing them later has no effect on databases and accounts that already exist (see [Troubleshooting](#troubleshooting)). That file is git-ignored too, so each computer has its own.
 
 Start everything:
 
@@ -115,6 +116,38 @@ curl -s -X DELETE localhost:8080/api/v1/users/me/addresses/<address id> -H "Auth
 - `PUT` replaces every field, on the profile and on `/addresses/<address id>`: an optional field that is left out is cleared.
 - The address of another customer answers 404, the same as one that does not exist.
 
+### Cart
+
+Every request needs a token and works on the cart of the account that the token belongs to. Nobody has to create a cart: a new customer has an empty one.
+
+```bash
+curl -s localhost:8080/api/v1/cart -H "Authorization: Bearer <accessToken>"
+
+curl -s -X POST localhost:8080/api/v1/cart/items -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" -d '{"productId":"<product id>","quantity":2}'
+
+curl -s -X PATCH localhost:8080/api/v1/cart/items/<product id> -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" -d '{"quantity":5}'
+
+curl -s -X DELETE localhost:8080/api/v1/cart/items/<product id> -H "Authorization: Bearer <accessToken>"
+curl -s -X DELETE localhost:8080/api/v1/cart -H "Authorization: Bearer <accessToken>"
+```
+
+- `POST` adds to the quantity already in the cart. `PATCH` replaces it. Both answer with the whole cart.
+- The cart stores only product IDs and quantities. Get names and current prices from `GET /api/v1/products?ids=...`.
+- A cart holds up to 50 different products and 99 units of each. Going over a limit answers 409, and the cart does not change.
+- Before adding a product, cart-service asks catalog-service if it exists. An unknown or deactivated product answers 400.
+- A product that is deactivated after it was added stays in the cart.
+
+If catalog-service does not answer, adding a product answers 503 `Catalog unavailable`, and the rest of the cart keeps working. To see it, stop the catalog, try to add a product and then read the cart:
+
+```bash
+docker compose -f deploy/compose/compose.yaml stop catalog-service
+docker compose -f deploy/compose/compose.yaml start catalog-service
+```
+
+Adding can also answer 503 for a short time after a start, until cart-service finds catalog-service in Eureka.
+
 ### Kafka
 
 Services announce what happened through Kafka events, described in [events.md](events.md). Kafka has no port open on your machine, so its tools run inside the container.
@@ -141,7 +174,7 @@ docker compose -f deploy/compose/compose.yaml exec kafka /opt/kafka/bin/kafka-co
 | Command | What it runs |
 |---|---|
 | `./mvnw verify` | Unit and integration tests for every module (Testcontainers starts Postgres and Kafka, so Docker must be running) |
-| `./mvnw -pl e2e verify -Pe2e` | End-to-end tests against the running Compose stack: the auth flow, the catalog flow with stock created through Kafka, and the user flow with a profile created through Kafka |
+| `./mvnw -pl e2e verify -Pe2e` | End-to-end tests against the running Compose stack: the auth flow, the catalog flow with stock created through Kafka, the user flow with a profile created through Kafka, and the cart flow with products checked in the catalog. The catalog and cart flows log in as the admin from `deploy/compose/.env` |
 
 On a machine with 8 GB of memory, stop the Compose stack before `./mvnw verify`: the tests start their own Postgres and Kafka containers.
 
@@ -160,6 +193,9 @@ Add `-v` to also delete the database volumes.
   [Environment]::SetEnvironmentVariable("JAVA_TOOL_OPTIONS", "-Djdk.net.unixdomain.tmpdir=C:/tmp", "User")
   ```
   Create `C:\tmp` first, then restart your terminal or IDE.
+- **`set CART_DB_PASSWORD in deploy/compose/.env`, or the same for another variable:** a new service needs a variable that your `.env` does not have yet. Copy the missing line from `deploy/compose/.env.example`.
+- **The admin login answers 401, or the catalog and cart end-to-end tests fail with `Expected status code <200> but was <401>`:** `ADMIN_PASSWORD` in `.env` is not the password of the admin in the database. auth-service creates the admin only if the account does not exist, so changing the variable later does not change the password. Put the original value back, or delete **all local data** with `docker compose -f deploy/compose/compose.yaml down -v` and start again.
+- **`password authentication failed` in the log of a service:** the same happens with the database passwords. PostgreSQL sets them when the volume is created, and the solutions are the same.
 - **`Profile not found` for an account that registered a while ago:** user-service never received its `UserRegistered` event, for example because the account is older than user-service and Kafka's messages were deleted by `down`. Ask auth-service to send its events again:
   ```bash
   docker compose -f deploy/compose/compose.yaml exec auth-db psql -U auth -d auth -c "update outbox set sent_at = null where topic = 'auth.events'"

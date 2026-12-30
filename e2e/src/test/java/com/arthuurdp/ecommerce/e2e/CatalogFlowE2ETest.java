@@ -6,12 +6,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.io.Reader;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
-import java.util.Properties;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
@@ -20,7 +16,6 @@ import static org.awaitility.Awaitility.await;
 
 class CatalogFlowE2ETest {
     private static final String GATEWAY = Gateway.URL;
-    private static final Path ENV_FILE = Path.of(System.getProperty("e2e.envFile", "../deploy/compose/.env"));
 
     @BeforeAll
     static void waitForGateway() throws InterruptedException {
@@ -29,13 +24,7 @@ class CatalogFlowE2ETest {
 
     @Test
     void adminPublishesProductThatAnyoneCanBrowse() throws IOException {
-        Properties env = readEnvFile();
-        String adminEmail = env.getProperty("ADMIN_EMAIL", "");
-        String adminPassword = env.getProperty("ADMIN_PASSWORD", "");
-        assertThat(adminEmail).as("ADMIN_EMAIL in " + ENV_FILE).isNotBlank();
-        assertThat(adminPassword).as("ADMIN_PASSWORD in " + ENV_FILE).isNotBlank();
-
-        String adminToken = Accounts.login(adminEmail, adminPassword);
+        String adminToken = Accounts.loginAdmin();
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         String categoryName = "E2E Category " + suffix;
         String productName = "E2E Product " + suffix;
@@ -68,15 +57,6 @@ class CatalogFlowE2ETest {
 
     private static int availableStock(String productId) {
         return given().get(GATEWAY + "/api/v1/inventory/" + productId).then().statusCode(200).extract().path("available");
-    }
-
-    private static Properties readEnvFile() throws IOException {
-        assertThat(ENV_FILE).as("environment file used by Compose").exists();
-        Properties env = new Properties();
-        try (Reader reader = Files.newBufferedReader(ENV_FILE)) {
-            env.load(reader);
-        }
-        return env;
     }
 
     private static String stockJson(int available) {

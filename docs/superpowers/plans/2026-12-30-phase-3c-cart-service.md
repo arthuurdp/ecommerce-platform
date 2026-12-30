@@ -262,22 +262,24 @@ It returns 0 when the `where` stops the update, which means the limit was reache
 - Consumes: the service from Tasks 1 to 3; `Accounts` and `Gateway` in `e2e`.
 - Produces: `/api/v1/cart/**` on the gateway; `Accounts.loginAdmin()`, with the `.env` reading that is in `CatalogFlowE2ETest` today.
 
-- [ ] **Step 1: Gateway test** (failing), `cartRequiresToken`: `GET /api/v1/cart` answers 401 without a token and with an invalid one, and 503 with `mockJwt()`.
+- [x] **Step 1: Gateway test** (failing), `cartRequiresToken`: `GET /api/v1/cart` answers 401 without a token and with an invalid one, and 503 with `mockJwt()`.
 
-- [ ] **Step 2: Gateway.** A route `cart-service`: `lb://cart-service`, `Path=/api/v1/cart/**`, `StripPrefix=1`. The pattern also matches `/api/v1/cart` itself. Run `./mvnw -pl platform/api-gateway verify`.
+- [x] **Step 2: Gateway.** A route `cart-service`: `lb://cart-service`, `Path=/api/v1/cart/**`, `StripPrefix=1`. The pattern also matches `/api/v1/cart` itself. Run `./mvnw -pl platform/api-gateway verify`.
 
-- [ ] **Step 3: Compose.** Copy `user-db` and `user-service` as `cart-db` and `cart-service`: database and user `cart`, `CART_DB_URL`, `CART_DB_USER`, `CART_DB_PASSWORD`, volume `cart-db-data`, healthcheck on port 8085. Remove Kafka from the variables and from `depends_on`. Do not add `catalog-service` to `depends_on`: the cart must be able to start without it. The gateway also depends on `cart-service`. Add `CART_DB_PASSWORD=change-me` to `.env.example`, and the variable to your own `.env`.
+- [x] **Step 3: Compose.** Copy `user-db` and `user-service` as `cart-db` and `cart-service`: database and user `cart`, `CART_DB_URL`, `CART_DB_USER`, `CART_DB_PASSWORD`, volume `cart-db-data`, healthcheck on port 8085. Remove Kafka from the variables and from `depends_on`. Do not add `catalog-service` to `depends_on`: the cart must be able to start without it. The gateway also depends on `cart-service`. Add `CART_DB_PASSWORD=change-me` to `.env.example`, and the variable to your own `.env`.
 
-- [ ] **Step 4: End-to-end** (Claude, when asked)**.**
+- [x] **Step 4: End-to-end** (Claude, when asked)**.**
   - `servicesAreRegisteredInEureka` also expects `CART-SERVICE`.
   - `CartFlowE2ETest.customerFillsCart`: an admin creates a product; a customer adds 2 units, waiting up to 120 seconds while the answer is 503, because cart-service may not know the catalog's address yet; adds 1 more and sees 3; an unknown product answers 400; another customer's cart is empty.
   - Run `docker compose -f deploy/compose/compose.yaml up -d --build --wait`, then `./mvnw -pl e2e verify -Pe2e`. Expected: 13 healthy containers and 5 tests passing.
 
-- [ ] **Step 5: See the failure for real.** Stop the catalog with `docker compose -f deploy/compose/compose.yaml stop catalog-service`. Adding a product answers 503, and reading the cart still answers 200. Start it again with `start`.
+- [x] **Step 5: See the failure for real.** Stop the catalog with `docker compose -f deploy/compose/compose.yaml stop catalog-service`. Adding a product answers 503, and reading the cart still answers 200. Start it again with `start`.
 
-- [ ] **Step 6: CI.** Add `cart-service` / `services/cart-service` to the `images` matrix.
+  Checked on 2026-12-30 by marking catalog-service as `OUT_OF_SERVICE` in Eureka instead of stopping its container. Adding answered 503; reading and changing the cart answered 200; adding worked again after the catalog came back.
 
-- [ ] **Step 7: Docs** (Claude)**.** `docs/how-to-run.md`: a "Cart" section and the new end-to-end flow. `README.md`: cart-service in the status line.
+- [x] **Step 6: CI.** Add `cart-service` / `services/cart-service` to the `images` matrix.
+
+- [x] **Step 7: Docs** (Claude)**.** `docs/how-to-run.md`: a "Cart" section and the new end-to-end flow. `README.md`: cart-service in the status line.
 
 - [ ] **Step 8: Commit:** `feat(cart): expose the cart through the gateway and Compose`
 
