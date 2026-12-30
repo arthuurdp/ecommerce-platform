@@ -35,6 +35,12 @@ spring:
                 - Path=/api/v1/users/**
               filters:
                 - StripPrefix=1
+            - id: cart-service
+              uri: lb://cart-service
+              predicates:
+                - Path=/api/v1/cart/**
+              filters:
+                - StripPrefix=1
 
 server:
   port: 8080

@@ -95,6 +95,13 @@ class GatewaySecurityTest {
     }
 
     @Test
+    void cartRequiresToken() {
+        client.get().uri("/api/v1/cart").exchange().expectStatus().isUnauthorized();
+        client.get().uri("/api/v1/cart").header(HttpHeaders.AUTHORIZATION, "Bearer garbage").exchange().expectStatus().isUnauthorized();
+        client.mutateWith(mockJwt()).get().uri("/api/v1/cart").exchange().expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    @Test
     void unknownPathRequiresAuthentication() {
         client.get().uri("/api/nothing").exchange().expectStatus().isUnauthorized();
     }

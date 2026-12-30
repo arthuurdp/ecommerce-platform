@@ -223,6 +223,47 @@ services:
       retries: 12
       start_period: 40s
 
+  cart-db:
+    image: postgres:18-alpine
+    command: postgres -c shared_buffers=32MB -c max_connections=30
+    mem_limit: 128m
+    environment:
+      POSTGRES_DB: cart
+      POSTGRES_USER: cart
+      POSTGRES_PASSWORD: ${CART_DB_PASSWORD:?set CART_DB_PASSWORD in deploy/compose/.env}
+    volumes:
+      - cart-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cart -d cart"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  cart-service:
+    build:
+      <<: *spring-build
+      args:
+        MODULE: services/cart-service
+    mem_limit: 384m
+    environment:
+      CART_DB_URL: jdbc:postgresql://cart-db:5432/cart
+      CART_DB_USER: cart
+      CART_DB_PASSWORD: ${CART_DB_PASSWORD}
+      EUREKA_URL: http://discovery-server:8761/eureka
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      AUTH_JWKS_URI: http://auth-service:8081/.well-known/jwks.json
+    depends_on:
+      cart-db:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8085/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 40s
+
   api-gateway:
     build:
       <<: *spring-build
@@ -244,6 +285,8 @@ services:
         condition: service_healthy
       user-service:
         condition: service_healthy
+      cart-service:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health/readiness"]
       interval: 10s
@@ -256,3 +299,4 @@ volumes:
   catalog-db-data:
   inventory-db-data:
   user-db-data:
+  cart-db-data:
