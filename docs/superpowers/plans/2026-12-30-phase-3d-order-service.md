@@ -138,16 +138,17 @@ orders:
   - `GET /v1/cart` of cart-service, with the customer's token: `{"items": [{"productId": "...", "quantity": 2}]}`
   - `GET /v1/products?ids=...` of catalog-service: a plain list of the active products, where unknown and deactivated ones are missing. It accepts up to 100 IDs, and a cart has at most 50.
 - Produces:
-  - `CartClient`: `List<CartItem> getItems(String token)`; `Cart(List<CartItem> items)`; `CartItem(UUID productId, int quantity)`
-  - `CatalogClient`: `List<CatalogProduct> findProducts(Collection<UUID> ids)`; `CatalogProduct(UUID id, String name, long priceCents)`
+  - `CartClient(RestClient.Builder builder, @Value("${cart.base-url}") String baseUrl)`: `List<CartItem> getItems(String token)`; `Cart(List<CartItem> items)`; `CartItem(UUID productId, int quantity)`
+  - `CatalogClient(RestClient.Builder builder, @Value("${catalog.base-url}") String baseUrl)`: `List<CatalogProduct> findProducts(Collection<UUID> ids)`; `CatalogProduct(UUID id, String name, long priceCents)`
   - `ServiceUnavailableException(String service, Throwable cause)`, a `RuntimeException` with `getService()`, which is `Cart` or `Catalog`
   - `ServicesStub` (tests): `putInCart(UUID productId, int quantity)`, `emptyCart()`, `addProduct(UUID id, String name, long priceCents)`, `removeProduct(UUID id)`, `failCartWith(int status)`, `failCatalogWith(int status)`, `delayBy(Duration delay)`, `cartAuthorization()` and `catalogAuthorization()` (the last `Authorization` header received, or null), `requestCount()`, `reset()`
 
-- [ ] **Step 1: Write `ServicesStub`** (Claude, when asked): like `CatalogStub` in cart-service, but one server that plays both services. `AbstractIntegrationTest` registers its address under both names, `cart-service` and `catalog-service`, and resets it before each test.
+- [x] **Step 1: Write `ServicesStub`** (Claude, when asked): like `CatalogStub` in cart-service, but one server that plays both services. `AbstractIntegrationTest` registers its address under both names, `cart-service` and `catalog-service`, and resets it before each test.
 
-- [ ] **Step 2: Write the client tests** (failing).
+- [x] **Step 2: Write the client tests** (failing).
   - `CartClientTest`: `readsCartWithCustomerToken` (the items are right, and the stub received `Bearer <token>`); `emptyCartHasNoItems`; `failingCartIsUnavailable`, for the statuses 401, 404 and 500.
   - `CatalogClientTest`: `findsProducts` (two IDs give two products with name and price); `leavesOutMissingProducts` (one of two IDs is unknown, and only the other one comes back); `sendsNoToken`; `failingCatalogIsUnavailable`, for the statuses 404 and 500; `slowCatalogIsUnavailable` (with a delay of 5 seconds, the exception arrives in less than 4).
+  - In both, `unknownServiceIsUnavailable`: a client built with `http://unknown-service` throws `ServiceUnavailableException`.
 
 - [ ] **Step 3: Run and see them fail.**
 
@@ -160,7 +161,7 @@ orders:
 
 - [ ] **Step 5: Handle the exception** in `GlobalExceptionHandler`: 503, title `<service> unavailable`, detail `The order was not created. Try again in a moment.`
 
-- [ ] **Step 6: Run and see them pass**, then commit: `feat(order): read the cart and the prices from their services`
+- [ ] **Step 6: Run and see them pass** (16 tests in the service), then commit: `feat(order): read the cart and the prices from their services`
 
 **Review checkpoint:** ask Claude to review before Task 3.
 
