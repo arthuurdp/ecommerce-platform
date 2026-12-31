@@ -281,7 +281,7 @@ It returns 0 when the `where` stops the update, which means the limit was reache
 
 - [x] **Step 7: Docs** (Claude)**.** `docs/how-to-run.md`: a "Cart" section and the new end-to-end flow. `README.md`: cart-service in the status line.
 
-- [ ] **Step 8: Commit:** `feat(cart): expose the cart through the gateway and Compose`
+- [x] **Step 8: Commit:** `feat(cart): expose the cart through the gateway and Compose`
 
 **Review checkpoint:** ask Claude for the final review, then open the pull request.
 
