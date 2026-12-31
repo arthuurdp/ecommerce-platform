@@ -150,18 +150,18 @@ orders:
   - `CatalogClientTest`: `findsProducts` (two IDs give two products with name and price); `leavesOutMissingProducts` (one of two IDs is unknown, and only the other one comes back); `sendsNoToken`; `failingCatalogIsUnavailable`, for the statuses 404 and 500; `slowCatalogIsUnavailable` (with a delay of 5 seconds, the exception arrives in less than 4).
   - In both, `unknownServiceIsUnavailable`: a client built with `http://unknown-service` throws `ServiceUnavailableException`.
 
-- [ ] **Step 3: Run and see them fail.**
+- [x] **Step 3: Run and see them fail.**
 
-- [ ] **Step 4: Implement the two clients,** built from `builder.clone().baseUrl(baseUrl)` as in cart-service.
+- [x] **Step 4: Implement the two clients,** built from `builder.clone().baseUrl(baseUrl)` as in cart-service.
   - `CartClient`: add the token with `.headers(headers -> headers.setBearerAuth(token))` and read the body as `Cart`.
   - `CatalogClient`: `.uri(uri -> uri.path("/v1/products").queryParam("ids", ids).build())` sends `ids=...&ids=...`. Read a list with `new ParameterizedTypeReference<List<CatalogProduct>>() {}`: `List<CatalogProduct>.class` does not exist in Java. The catalog sends more fields than the record has, and the extra ones are ignored.
   - In both, `RestClientException` and `IllegalStateException` become `ServiceUnavailableException`. Here a 404 is not an answer about a product, as it was in 3c: these addresses always exist, so a 404 means that something is wrong.
 
   The requests, the list and the token were checked on 2026-12-30 with these versions, through the load balancer.
 
-- [ ] **Step 5: Handle the exception** in `GlobalExceptionHandler`: 503, title `<service> unavailable`, detail `The order was not created. Try again in a moment.`
+- [x] **Step 5: Handle the exception** in `GlobalExceptionHandler`: 503, title `<service> unavailable`, detail `The order was not created. Try again in a moment.`
 
-- [ ] **Step 6: Run and see them pass** (16 tests in the service), then commit: `feat(order): read the cart and the prices from their services`
+- [x] **Step 6: Run and see them pass** (16 tests in the service), then commit: `feat(order): read the cart and the prices from their services`
 
 **Review checkpoint:** ask Claude to review before Task 3.
 

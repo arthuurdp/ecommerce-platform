@@ -21,10 +21,10 @@ public class CatalogClient {
     }
 
     public List<CatalogProduct> findProducts(Collection<UUID> ids) {
-    try {
-        return restClient.get().uri(uri -> uri.path("/v1/products").queryParam("ids", ids).build()).retrieve().body(new ParameterizedTypeReference<List<CatalogProduct>>() {});
-    } catch (RestClientException | IllegalStateException e) {
-        throw new ServiceUnavailableException("Catalog", e);
+        try {
+            return restClient.get().uri(uri -> uri.path("/v1/products").queryParam("ids", ids).build()).retrieve().body(new ParameterizedTypeReference<List<CatalogProduct>>() {});
+        } catch (RestClientException | IllegalStateException e) {
+            throw new ServiceUnavailableException("Catalog", e);
+        }
     }
-}
 }
